@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Numéro de version : à augmenter à chaque mise à jour (l'APK s'en sert pour se mettre à jour) -->
-<meta name="app-build" content="2026121401">
+<meta name="app-build" content="2026121402">
+<meta name="app-version" content="1.3.0">
 <meta name="theme-color" content="#0b1f19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -161,6 +162,37 @@
     border: 2px solid var(--green); transform: scale(.45); transition: transform 5s ease-in-out; }
   .orb.big { transform: scale(1); }
   .breath-txt { position: relative; font-size: 24px; font-weight: 700; }
+  .ver { text-align: center; color: var(--muted); font-size: 12px; opacity: .7; margin: 18px 0 4px; }
+  textarea { width: 100%; padding: 12px; font-size: 16px; border-radius: 12px; color: var(--text); background: #0b1f19;
+    border: 1px solid var(--line); outline: none; font-family: inherit; resize: vertical; }
+  textarea:focus { border-color: var(--green); }
+  .linkbtn { background: none; border: none; color: #e9c9a8; text-decoration: underline; font-size: 14px; padding: 6px 0; }
+  .reasons { margin-bottom: 14px; }
+  .reasons ul { margin: 0; padding-left: 20px; line-height: 1.5; font-size: 16px; }
+  .reasons li { margin: 2px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid #7a4a22; background: #2a1a0e; color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 15px; min-height: 40px; }
+  .chip.on { background: var(--orange); border-color: var(--orange); color: #2a1606; font-weight: 700; }
+  .goal-row { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .goal-bar { height: 12px; background: #0b1f19; border-radius: 8px; overflow: hidden; margin: 10px 0 6px; }
+  .goal-bar > div { height: 100%; background: var(--green); border-radius: 8px; }
+  .goal-next { color: var(--muted); font-size: 13px; padding: 6px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  .goal-next button { background: none; border: none; color: var(--muted); font-size: 13px; text-decoration: underline; padding: 0; }
+  .st-h { font-weight: 700; font-size: 15px; margin: 16px 0 2px; }
+  .st-h:first-child { margin-top: 4px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: 160px; touch-action: pan-y; }
+  .tip { position: absolute; top: 0; pointer-events: none; background: #0b1f19; border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 8px; font-size: 13px; white-space: nowrap; transform: translateX(-50%); }
+  .cols { display: flex; align-items: flex-end; gap: 3px; height: 110px; margin-top: 8px; }
+  .cols > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .cols .bar { width: 100%; background: var(--orange); border-radius: 4px 4px 0 0; min-height: 0; }
+  .cols .n { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .hbar { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.2em; align-items: center; gap: 8px; font-size: 14px; margin: 6px 0; }
+  .hbar .track { height: 10px; background: #0b1f19; border-radius: 6px; overflow: hidden; }
+  .hbar .track > div { height: 100%; background: var(--orange); border-radius: 0 4px 4px 0; }
+  .hbar b { text-align: right; font-variant-numeric: tabular-nums; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -190,6 +222,19 @@
       <div class="row"><span id="mGrossLabel">Argent non dépensé en cigarettes</span><b id="mGross">0,00 €</b></div>
       <div class="row vape-only"><span>Dépensé en cigarette électronique</span><b class="minus" id="mVape">− 0,00 €</b></div>
     </div>
+  </section>
+
+  <section class="card" id="piggyCard">
+    <div class="label">Ma tirelire</div>
+    <div id="piggyBody"></div>
+    <div class="hidden" id="goalForm" style="margin-top:10px">
+      <div class="field"><label for="fGoalName">Ce que je veux m'offrir</label><input type="text" id="fGoalName" maxlength="60" placeholder="ex. Week-end à Barcelone"></div>
+      <div class="field"><label for="fGoalAmount">Prix (€)</label><input type="text" inputmode="decimal" id="fGoalAmount" placeholder="ex. 400"></div>
+      <div class="error" id="goalError"></div>
+      <button type="button" class="primary" id="btnGoalSave">Ajouter cet objectif</button>
+      <button type="button" class="secondary" id="btnGoalCancel">Annuler</button>
+    </div>
+    <button type="button" class="secondary" id="btnGoalAdd">+ Ajouter un objectif</button>
   </section>
 
   <div class="grid">
@@ -229,7 +274,32 @@
 
   <details class="sos-card fold" id="craveCard">
     <summary><span><b>Envie de craquer ?</b><br><small>Joue 5 minutes ou parle à quelqu'un</small></span><span class="chev" aria-hidden="true"></span></summary>
-    <div class="label" style="margin:0 0 8px;color:#e9c9a8">Choisis une activité de 5 minutes</div>
+    <div class="reasons" id="reasonsBox">
+      <div class="label" style="margin:0 0 6px;color:#e9c9a8">Pourquoi j'arrête</div>
+      <div id="reasonsView"></div>
+      <div class="hidden" id="reasonsEdit">
+        <textarea id="fReasons" rows="5" placeholder="Une raison par ligne, par exemple :&#10;Pour respirer mieux au foot&#10;Pour mes enfants&#10;Pour partir en vacances avec l'argent économisé"></textarea>
+        <button type="button" class="primary" id="btnReasonsSave" style="margin-top:8px">Enregistrer mes raisons</button>
+      </div>
+      <button type="button" class="linkbtn" id="btnReasonsEdit">Modifier mes raisons</button>
+    </div>
+
+    <div class="journal">
+      <button type="button" class="sos" id="btnCraving">
+        <span><b>Noter cette envie</b><br><small>2 secondes pour comprendre tes moments à risque</small></span>
+        <span class="sos-go">Noter</span>
+      </button>
+      <div class="hidden" id="cravingForm">
+        <div class="label" style="margin:4px 0 8px;color:#e9c9a8">Intensité de l'envie</div>
+        <div class="chips" id="levelChips"></div>
+        <div class="label" style="margin:12px 0 8px;color:#e9c9a8">Dans quel contexte ? (plusieurs choix possibles)</div>
+        <div class="chips" id="tagChips"></div>
+        <button type="button" class="primary" id="btnCravingSave" style="margin-top:12px">Enregistrer</button>
+        <p class="sub hidden" id="cravingDone" style="margin:8px 0 0;color:#e9c9a8">Envie notée. Maintenant, occupe-toi 5 minutes :</p>
+      </div>
+    </div>
+
+    <div class="label" style="margin:14px 0 8px;color:#e9c9a8">Choisis une activité de 5 minutes</div>
     <button type="button" class="sos" data-game="echo">
       <span><b>Écho de couleurs</b><br><small>Pour la tête : retiens et reproduis la suite</small></span>
       <span class="sos-go">Jouer</span>
@@ -253,6 +323,11 @@
   <button type="button" class="relapse" id="btnRelapse">J'ai craqué</button>
   <p class="sub hidden" id="relapseHint" style="text-align:center;margin:-6px 0 14px">Touche encore pour confirmer. Ton temps et tes économies seront enregistrés.</p>
   <button type="button" class="primary hidden" id="btnRestart" style="margin-bottom:14px">J'arrête à nouveau</button>
+
+  <details class="card fold" id="statsCard">
+    <summary><span class="label">Mes statistiques</span><span class="chev" aria-hidden="true"></span></summary>
+    <div id="statsBody"></div>
+  </details>
 
   <section class="card" id="storyCard">
     <div class="label">Mon histoire</div>
@@ -434,8 +509,28 @@
   <button class="primary" type="submit" id="btnSave">J'arrête</button>
   <button class="secondary hidden" type="button" id="btnCancel">Annuler</button>
   <button class="secondary hidden" type="button" id="btnReset">Tout effacer et recommencer</button>
+
+  <div class="backup hidden" id="backupBox">
+    <h2 style="margin:22px 0 4px">Sauvegarde</h2>
+    <p class="intro">Garde un code de sauvegarde en lieu sûr (dans tes notes, ou par e-mail à toi-même).
+      Il te permettra de tout récupérer sur un nouveau téléphone ou après une réinstallation.</p>
+    <button type="button" class="secondary" id="btnBackup">Créer mon code de sauvegarde</button>
+    <div class="hidden" id="backupOut">
+      <textarea id="fBackup" rows="4" readonly></textarea>
+      <button type="button" class="primary" id="btnBackupCopy" style="margin-top:8px">Copier le code</button>
+      <p class="sub" id="backupMsg" style="margin:6px 0 0"></p>
+    </div>
+    <div class="field" style="margin-top:16px">
+      <label for="fRestore">Restaurer une sauvegarde</label>
+      <textarea id="fRestore" rows="3" placeholder="Colle ici ton code de sauvegarde"></textarea>
+    </div>
+    <div class="error" id="restoreError"></div>
+    <button type="button" class="secondary" id="btnRestore">Restaurer</button>
+  </div>
   </div>
 </form>
+
+<footer class="ver" id="appVersion"></footer>
 
 <script>
 (function () {
@@ -635,6 +730,9 @@
     $("btnRestart").classList.toggle("hidden", !stopped);
     $("nextCard").classList.toggle("hidden", stopped);
     renderStory(d, r);
+    renderPiggy(d, r);
+    renderReasons(d);
+    renderStats(d, r);
 
     $("mNet").textContent = euros(r.net);
     $("mNet").className = "big " + (r.net >= 0 ? "green" : "red");
@@ -722,6 +820,14 @@
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 
   var lastStoryKey = null;
+  // Total économisé depuis le début : toutes les tentatives terminées + la tentative en cours.
+  function totalSaved(d, r) {
+    var total = 0;
+    (d.events || []).forEach(function (e) { if (e.type === "relapse") total += e.net || 0; });
+    if (!d.stoppedAt) total += r.net;
+    return total;
+  }
+
   function renderStory(d, r) {
     ensureEvents(d);
     var items = d.events.slice();
@@ -731,10 +837,7 @@
     if (inst) items.push({ type: "install", at: inst });
     items.sort(function (a, b) { return (new Date(a.at) - new Date(b.at)) || ((a.type === "install" ? 0 : 1) - (b.type === "install" ? 0 : 1)); });
 
-    var total = 0;
-    items.forEach(function (e) { if (e.type === "relapse") total += e.net || 0; });
-    if (!d.stoppedAt) total += r.net;
-    $("storyTotal").textContent = euros(total);
+    $("storyTotal").textContent = euros(totalSaved(d, r));
 
     var key = items.length + ":" + (d.stoppedAt || "") + ":" + Math.floor(Date.now() / 60000);
     if (key === lastStoryKey) return;
@@ -746,6 +849,8 @@
       else if (e.type === "began") t = "J'ai commencé à fumer";
       else if (e.type === "quit") t = e.product === "vape" ? "J'ai arrêté la cigarette électronique" : e.product === "cannabis" ? "J'ai arrêté le cannabis" : "J'ai arrêté de fumer";
       else if (e.type === "relapse") { t = "J'ai repris"; x = "Après " + shortDuration(e.durationMs || 0) + ", avec " + euros(e.net || 0) + " économisés"; }
+      else if (e.type === "craving") { t = "Envie notée"; x = "Intensité " + e.level + "/5" + (e.tags && e.tags.length ? ", " + e.tags.join(", ").toLowerCase() : ""); }
+      else if (e.type === "goal") { t = "Je me suis offert : " + e.name; x = euros(e.amount || 0) + " pris dans ma tirelire"; }
       else if (e.type === "game") { t = "J'ai résisté à une envie"; var gs = Math.round((e.durationMs || 0) / 1000);
         var G = GAMES[e.game || "pairs"] || GAMES.pairs;
         x = G.name + " pendant " + Math.floor(gs / 60) + " min " + pad(gs % 60) + " s, " + e.pairs + " " + plural(e.pairs, G.unit[0], G.unit[1]); }
@@ -841,6 +946,7 @@
     $("btnSave").textContent = existing ? "Enregistrer" : "J'arrête";
     $("btnBack1").classList.toggle("hidden", restartMode);
     $("btnCancel1").classList.toggle("hidden", !restartMode);
+    $("backupBox").classList.toggle("hidden", !(existing && !restartMode));
     if (restartMode) {
       $("setupTitle").textContent = "On recommence !";
       $("setupIntro").textContent = "Vérifie tes informations : ton prix ou ta consommation ont peut-être changé depuis la dernière fois.";
@@ -982,7 +1088,7 @@
       events.push({ type: "quit", at: quit.toISOString(), product: product });
       prev = {};
     }
-    save({
+    save(Object.assign({}, prev, {
       events: events,
       attempts: prev.attempts || [],
       stoppedAt: prev.stoppedAt,
@@ -992,7 +1098,7 @@
       vape: vape, bottlesPerMonth: bottles, bottlePrice: bottlePrice, bottleMl: bottleMl, nicotine: nicotine,
       coilsPerMonth: coils, gearCost: gear,
       cannabisPerMonth: isCan ? canMonth : undefined
-    });
+    }));
     showDashboard();
   });
 
@@ -1224,7 +1330,7 @@
       }, 700);
     }
   });
-  Array.prototype.forEach.call(document.querySelectorAll("#craveCard .sos"), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll("#craveCard .sos[data-game]"), function (b) {
     b.addEventListener("click", function () { startGame(b.getAttribute("data-game")); });
   });
 
@@ -1294,6 +1400,318 @@
   $("gAgain").addEventListener("click", function () { logGame(); startGame(lastKind); });
   $("gQuit").addEventListener("click", quitGame);
   setInterval(tickGame, 250);
+
+  // ---------- Numéro de version (en bas de l'appli) ----------
+  (function () {
+    var v = document.querySelector('meta[name="app-version"]');
+    $("appVersion").textContent = "Stop Tabac · version " + (v ? v.getAttribute("content") : "?");
+  })();
+
+  // ---------- Ma tirelire ----------
+  var lastPiggyKey = null;
+  function renderPiggy(d, r) {
+    var goals = d.goals || [];
+    var spent = 0;
+    (d.events || []).forEach(function (e) { if (e.type === "goal") spent += e.amount || 0; });
+    var pot = Math.max(0, totalSaved(d, r) - spent);
+    var key = goals.length + ":" + Math.floor(pot * 100) + ":" + $("goalForm").classList.contains("hidden");
+    if (key === lastPiggyKey) return;
+    lastPiggyKey = key;
+    if (!goals.length) {
+      $("piggyBody").innerHTML = '<p class="sub" style="margin:0">Choisis quelque chose à t\'offrir avec l\'argent économisé, et regarde ta tirelire se remplir. ' +
+        'Dans ta tirelire en ce moment : <b style="color:var(--green)">' + euros(pot) + '</b></p>';
+      return;
+    }
+    var g = goals[0];
+    var pct = Math.min(100, pot / g.amount * 100);
+    var html = '<div class="goal-row"><b>' + esc(g.name) + '</b><b>' + euros(g.amount, 0) + '</b></div>' +
+      '<div class="goal-bar"><div style="width:' + pct.toFixed(1) + '%"></div></div>';
+    if (pot >= g.amount) {
+      html += '<p style="margin:4px 0 8px;color:var(--green);font-weight:700">Objectif atteint ! Tu peux te l\'offrir.</p>' +
+        '<button type="button" class="primary" id="btnGoalDone">Je me l\'offre</button>';
+    } else {
+      var perDay = r.netPerDay > 0 && !d.stoppedAt ? r.netPerDay : 0;
+      var days = perDay ? Math.ceil((g.amount - pot) / perDay) : 0;
+      html += '<div class="sub">' + euros(pot) + ' sur ' + euros(g.amount, 0) + ', il manque ' + euros(g.amount - pot) +
+        (days ? ', soit environ ' + days + ' ' + plural(days, "jour", "jours") + ' à ce rythme.' : '.') + '</div>';
+    }
+    goals.slice(1).forEach(function (n, i) {
+      html += '<div class="goal-next"><span>Ensuite : ' + esc(n.name) + ' (' + euros(n.amount, 0) + ')</span>' +
+        '<button type="button" data-del="' + (i + 1) + '">Retirer</button></div>';
+    });
+    html += '<div class="goal-next"><span></span><button type="button" data-del="0">Retirer cet objectif</button></div>';
+    $("piggyBody").innerHTML = html;
+  }
+  $("btnGoalAdd").addEventListener("click", function () {
+    $("goalForm").classList.remove("hidden"); $("btnGoalAdd").classList.add("hidden");
+    $("goalError").style.display = "none"; lastPiggyKey = null;
+  });
+  $("btnGoalCancel").addEventListener("click", function () {
+    $("goalForm").classList.add("hidden"); $("btnGoalAdd").classList.remove("hidden"); lastPiggyKey = null;
+  });
+  $("btnGoalSave").addEventListener("click", function () {
+    var name = $("fGoalName").value.trim(), amount = num($("fGoalAmount").value);
+    if (!name) { $("goalError").textContent = "Indique ce que tu veux t'offrir."; $("goalError").style.display = "block"; return; }
+    if (!(amount > 0)) { $("goalError").textContent = "Indique un prix."; $("goalError").style.display = "block"; return; }
+    var d = load(); if (!d) return;
+    d.goals = d.goals || [];
+    d.goals.push({ name: name, amount: amount, createdAt: new Date().toISOString() });
+    save(d);
+    $("fGoalName").value = ""; $("fGoalAmount").value = "";
+    $("goalForm").classList.add("hidden"); $("btnGoalAdd").classList.remove("hidden");
+    lastPiggyKey = null; render();
+  });
+  $("piggyBody").addEventListener("click", function (e) {
+    var t = e.target;
+    var d = load(); if (!d) return;
+    if (t.id === "btnGoalDone") {
+      var g = d.goals.shift();
+      addEvent(d, { type: "goal", at: new Date().toISOString(), name: g.name, amount: g.amount });
+      save(d); lastPiggyKey = null; lastStoryKey = null; render();
+    } else if (t.getAttribute && t.getAttribute("data-del") !== null) {
+      d.goals.splice(+t.getAttribute("data-del"), 1);
+      save(d); lastPiggyKey = null; render();
+    }
+  });
+
+  // ---------- Pourquoi j'arrête ----------
+  var lastReasons = null;
+  function renderReasons(d) {
+    var txt = d.reasons || "";
+    if (txt === lastReasons) return;
+    lastReasons = txt;
+    var lines = txt.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    $("reasonsView").innerHTML = lines.length
+      ? "<ul>" + lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>"
+      : '<p class="sub" style="margin:0;color:#e9c9a8">Écris tes raisons d\'arrêter : elles s\'afficheront ici quand l\'envie sera forte.</p>';
+    $("btnReasonsEdit").textContent = lines.length ? "Modifier mes raisons" : "Écrire mes raisons";
+  }
+  $("btnReasonsEdit").addEventListener("click", function () {
+    var d = load() || {};
+    $("fReasons").value = d.reasons || "";
+    $("reasonsEdit").classList.remove("hidden"); $("reasonsView").classList.add("hidden"); $("btnReasonsEdit").classList.add("hidden");
+    $("fReasons").focus();
+  });
+  $("btnReasonsSave").addEventListener("click", function () {
+    var d = load(); if (!d) return;
+    d.reasons = $("fReasons").value.trim();
+    save(d);
+    $("reasonsEdit").classList.add("hidden"); $("reasonsView").classList.remove("hidden"); $("btnReasonsEdit").classList.remove("hidden");
+    lastReasons = null; render();
+  });
+
+  // ---------- Journal des envies ----------
+  var TAGS = ["Stress", "Café", "Après le repas", "Alcool", "Ennui", "Avec des amis", "Au réveil", "Pause au travail", "En voiture", "Fatigue", "Autre"];
+  var craving = { level: 0, tags: [] };
+  $("levelChips").innerHTML = [1, 2, 3, 4, 5].map(function (n) {
+    return '<button type="button" class="chip" data-level="' + n + '">' + n + (n === 1 ? " · légère" : n === 5 ? " · très forte" : "") + '</button>';
+  }).join("");
+  $("tagChips").innerHTML = TAGS.map(function (t) { return '<button type="button" class="chip" data-tag="' + esc(t) + '">' + esc(t) + '</button>'; }).join("");
+  $("btnCraving").addEventListener("click", function () {
+    craving = { level: 0, tags: [] };
+    Array.prototype.forEach.call(document.querySelectorAll("#cravingForm .chip"), function (c) { c.classList.remove("on"); });
+    $("cravingForm").classList.remove("hidden"); $("btnCraving").classList.add("hidden");
+    $("btnCravingSave").classList.remove("hidden"); $("cravingDone").classList.add("hidden");
+  });
+  $("levelChips").addEventListener("click", function (e) {
+    var c = e.target.closest ? e.target.closest(".chip") : null; if (!c) return;
+    craving.level = +c.getAttribute("data-level");
+    Array.prototype.forEach.call($("levelChips").children, function (x) { x.classList.toggle("on", x === c); });
+  });
+  $("tagChips").addEventListener("click", function (e) {
+    var c = e.target.closest ? e.target.closest(".chip") : null; if (!c) return;
+    var t = c.getAttribute("data-tag"), i = craving.tags.indexOf(t);
+    if (i >= 0) craving.tags.splice(i, 1); else craving.tags.push(t);
+    c.classList.toggle("on", i < 0);
+  });
+  $("btnCravingSave").addEventListener("click", function () {
+    var d = load(); if (!d) return;
+    addEvent(d, { type: "craving", at: new Date().toISOString(), level: craving.level || 3, tags: craving.tags.slice() });
+    save(d);
+    $("btnCravingSave").classList.add("hidden"); $("cravingDone").classList.remove("hidden");
+    lastStoryKey = null; lastStatsKey = null;
+    setTimeout(function () { $("cravingForm").classList.add("hidden"); $("btnCraving").classList.remove("hidden"); }, 4000);
+  });
+
+  // ---------- Mes statistiques ----------
+  var lastStatsKey = null;
+  function dayStart(t) { var x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); }
+  function shortDay(t) { return new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); }
+
+  // Périodes sans consommer, avec l'économie par jour de chacune.
+  function periods(d, r) {
+    var ev = (d.events || []).slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
+    var out = [], open = null;
+    ev.forEach(function (e) {
+      if (e.type === "quit") open = { start: new Date(e.at).getTime() };
+      else if (e.type === "relapse" && open) {
+        open.end = new Date(e.at).getTime();
+        var days = (open.end - open.start) / DAY;
+        open.rate = days > 0 ? (e.net || 0) / days : 0;
+        out.push(open); open = null;
+      }
+    });
+    if (open && !d.stoppedAt) { open.end = Date.now(); open.rate = r.netPerDay; out.push(open); }
+    return out;
+  }
+  function savedAt(ps, t) {
+    return ps.reduce(function (s, p) { return s + Math.max(0, Math.min(p.end, t) - p.start) / DAY * p.rate; }, 0);
+  }
+
+  function renderStats(d, r) {
+    if (!$("statsCard").open) return;           // calculé seulement quand le menu est ouvert
+    var key = (d.events || []).length + ":" + Math.floor(Date.now() / 60000) + ":" + $("statsBody").clientWidth;
+    if (key === lastStatsKey) return;
+    lastStatsKey = key;
+
+    var html = "";
+    // 1. Économies cumulées sur 30 jours
+    var ps = periods(d, r), today = dayStart(Date.now()), pts = [];
+    for (var i = 29; i >= 0; i--) {
+      var ds = today - i * DAY;                                   // valeur à la fin de chaque journée (maintenant pour aujourd'hui)
+      pts.push({ t: ds, v: savedAt(ps, Math.min(ds + DAY, Date.now())) });
+    }
+    html += '<div class="st-h">Économies cumulées, 30 derniers jours</div><div class="chart" id="saveChart"></div>';
+
+    // 2. Envies notées par jour (14 jours)
+    var cr = (d.events || []).filter(function (e) { return e.type === "craving"; });
+    var perDay = [];
+    for (var k = 13; k >= 0; k--) {
+      var dk = today - k * DAY;
+      perDay.push({ t: dk, n: cr.filter(function (e) { var x = new Date(e.at).getTime(); return x >= dk && x < dk + DAY; }).length });
+    }
+    var maxN = Math.max.apply(null, perDay.map(function (x) { return x.n; }).concat([1]));
+    html += '<div class="st-h">Envies notées par jour, 14 derniers jours</div>';
+    if (!cr.length) {
+      html += '<p class="sub" style="margin:4px 0 0">Aucune envie notée pour l\'instant. Utilise « Noter cette envie » dans « Envie de craquer ? ».</p>';
+    } else {
+      html += '<div class="cols">' + perDay.map(function (x) {
+        return '<div title="' + esc(shortDay(x.t) + " : " + x.n) + '"><span class="n">' + (x.n || "") + '</span>' +
+          '<div class="bar" style="height:' + (x.n / maxN * 85).toFixed(1) + '%"></div></div>';
+      }).join("") + '</div><div class="axis"><span>' + shortDay(perDay[0].t) + '</span><span>Aujourd\'hui</span></div>';
+
+      // 3. Moments à risque : contextes et heures
+      var counts = {};
+      cr.forEach(function (e) { (e.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+      var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 6);
+      var avg = cr.reduce(function (s, e) { return s + (e.level || 0); }, 0) / cr.length;
+      html += '<div class="st-h">Tes moments à risque</div>' +
+        '<p class="sub" style="margin:2px 0 6px">' + cr.length + ' ' + plural(cr.length, "envie notée", "envies notées") +
+        ', intensité moyenne ' + avg.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + '/5</p>';
+      if (top.length) {
+        var maxC = counts[top[0]];
+        html += top.map(function (t) {
+          return '<div class="hbar"><span>' + esc(t) + '</span><div class="track"><div style="width:' + (counts[t] / maxC * 100).toFixed(0) + '%"></div></div><b>' + counts[t] + '</b></div>';
+        }).join("");
+      }
+      var SLOTS = [["Matin", 5, 11], ["Midi", 11, 14], ["Après-midi", 14, 18], ["Soir", 18, 23], ["Nuit", 23, 29]];
+      var sc = SLOTS.map(function (sl) {
+        return cr.filter(function (e) { var h = new Date(e.at).getHours(); if (h < 5) h += 24; return h >= sl[1] && h < sl[2]; }).length;
+      });
+      var maxS = Math.max.apply(null, sc.concat([1]));
+      html += '<div class="st-h" style="font-size:14px">Selon le moment de la journée</div>' + SLOTS.map(function (sl, i) {
+        return '<div class="hbar"><span>' + sl[0] + '</span><div class="track"><div style="width:' + (sc[i] / maxS * 100).toFixed(0) + '%"></div></div><b>' + sc[i] + '</b></div>';
+      }).join("");
+    }
+    $("statsBody").innerHTML = html;
+    drawSaveChart(pts);
+  }
+
+  function drawSaveChart(pts) {
+    var box = $("saveChart"); if (!box) return;
+    var W = box.clientWidth || 300, H = 160, padL = 4, padR = 4, padT = 24, padB = 20;
+    var max = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([1]));
+    var x = function (i) { return padL + i * (W - padL - padR) / (pts.length - 1); };
+    var y = function (v) { return padT + (1 - v / max) * (H - padT - padB); };
+    var line = pts.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.v).toFixed(1); }).join("");
+    var area = line + "L" + x(pts.length - 1).toFixed(1) + "," + (H - padB) + "L" + x(0).toFixed(1) + "," + (H - padB) + "Z";
+    var last = pts[pts.length - 1];
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Économies cumulées sur 30 jours, ' + esc(euros(last.v)) + ' aujourd\'hui">' +
+      '<line x1="0" x2="' + W + '" y1="' + (H - padB) + '" y2="' + (H - padB) + '" stroke="#23493b"/>' +
+      '<path d="' + area + '" fill="rgba(79,209,139,.16)"/>' +
+      '<path d="' + line + '" fill="none" stroke="#4fd18b" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="' + x(pts.length - 1).toFixed(1) + '" cy="' + y(last.v).toFixed(1) + '" r="4" fill="#4fd18b"/>' +
+      '<text x="' + (W - 2) + '" y="' + Math.max(14, y(last.v) - 10).toFixed(1) + '" text-anchor="end" fill="#eaf5ef" font-size="13" font-weight="700">' + esc(euros(last.v, 0)) + '</text>' +
+      '<text x="2" y="' + (H - 4) + '" fill="#9dbcae" font-size="12">' + esc(shortDay(pts[0].t)) + '</text>' +
+      '<text x="' + (W - 2) + '" y="' + (H - 4) + '" text-anchor="end" fill="#9dbcae" font-size="12">Aujourd\'hui</text>' +
+      '<line id="hx" y1="' + padT + '" y2="' + (H - padB) + '" stroke="#9dbcae" stroke-dasharray="3 3" visibility="hidden"/>' +
+      '<circle id="hd" r="5" fill="#0b1f19" stroke="#4fd18b" stroke-width="2" visibility="hidden"/></svg>' +
+      '<div class="tip hidden" id="htip"></div>';
+    var svg = box.querySelector("svg");
+    function show(ev) {
+      var rect = svg.getBoundingClientRect();
+      var px = (ev.clientX - rect.left) / rect.width * W;
+      var i = Math.max(0, Math.min(pts.length - 1, Math.round((px - padL) / ((W - padL - padR) / (pts.length - 1)))));
+      var hx = svg.querySelector("#hx"), hd = svg.querySelector("#hd"), tip = $("htip");
+      hx.setAttribute("x1", x(i)); hx.setAttribute("x2", x(i)); hx.setAttribute("visibility", "visible");
+      hd.setAttribute("cx", x(i)); hd.setAttribute("cy", y(pts[i].v)); hd.setAttribute("visibility", "visible");
+      tip.textContent = shortDay(pts[i].t) + " : " + euros(pts[i].v);
+      tip.style.left = Math.max(60, Math.min(rect.width - 60, x(i) / W * rect.width)) + "px";
+      tip.classList.remove("hidden");
+    }
+    function hide() {
+      svg.querySelector("#hx").setAttribute("visibility", "hidden");
+      svg.querySelector("#hd").setAttribute("visibility", "hidden");
+      $("htip").classList.add("hidden");
+    }
+    svg.addEventListener("pointermove", show);
+    svg.addEventListener("pointerdown", show);
+    svg.addEventListener("pointerleave", hide);
+  }
+  $("statsCard").addEventListener("toggle", function () { lastStatsKey = null; render(); });
+
+  // ---------- Sauvegarde / restauration ----------
+  function encodeBackup() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    var json = JSON.stringify({ app: "stoptabac", v: 1, savedAt: new Date().toISOString(),
+      data: raw ? JSON.parse(raw) : load(), installedAt: installedAt() });
+    return "STOPTABAC1:" + btoa(unescape(encodeURIComponent(json)));
+  }
+  function decodeBackup(code) {
+    code = code.replace(/\s+/g, "");
+    if (code.indexOf("STOPTABAC1:") !== 0) throw new Error("format");
+    var obj = JSON.parse(decodeURIComponent(escape(atob(code.slice(11)))));
+    if (obj.app !== "stoptabac" || !obj.data || !obj.data.quitAt) throw new Error("contenu");
+    return obj;
+  }
+  $("btnBackup").addEventListener("click", function () {
+    $("fBackup").value = encodeBackup();
+    $("backupOut").classList.remove("hidden");
+    $("backupMsg").textContent = "Code créé le " + new Date().toLocaleDateString("fr-FR") + ". Copie-le et garde-le en lieu sûr.";
+  });
+  $("btnBackupCopy").addEventListener("click", function () {
+    var ta = $("fBackup");
+    function fallback() {
+      ta.focus(); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      $("backupMsg").textContent = ok ? "Code copié !" : "Sélectionne le code et copie-le à la main.";
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(ta.value).then(function () { $("backupMsg").textContent = "Code copié !"; }, fallback);
+      } else fallback();
+    } catch (e) { fallback(); }
+  });
+  $("btnRestore").addEventListener("click", function () {
+    var err = $("restoreError"); err.style.display = "none";
+    var obj;
+    try { obj = decodeBackup($("fRestore").value); }
+    catch (e) { err.textContent = "Ce code n'est pas valide. Vérifie que tu l'as copié en entier."; err.style.display = "block"; return; }
+    if ($("btnRestore").dataset.confirm !== "1") {
+      $("btnRestore").dataset.confirm = "1";
+      $("btnRestore").textContent = "Touche encore pour remplacer tes données actuelles";
+      return;
+    }
+    $("btnRestore").dataset.confirm = "";
+    $("btnRestore").textContent = "Restaurer";
+    save(obj.data);
+    try { if (obj.installedAt) localStorage.setItem(INSTALL_KEY, obj.installedAt); } catch (e) {}
+    $("fRestore").value = "";
+    lastStoryKey = null; lastPiggyKey = null; lastReasons = null; lastStatsKey = null; lastMilestoneKey = null; lastTalk = null;
+    restartMode = false;
+    showDashboard();
+  });
 
   // ---------- Appli web (iPhone / Android) : fonctionne hors ligne une fois installée ----------
   try {
