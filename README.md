@@ -27,4 +27,12 @@ autorise l'installation depuis cette source, puis touche **Installer**.
   (Ubuntu : `apt install aapt zipalign apksigner dalvik-exchange android-sdk-platform-23`).
 - `StopTabac.apk` : la dernière version Android.
 
-Après une modification de `index.html`, change `VERSION` dans `sw.js` pour que les téléphones récupèrent la mise à jour.
+## Mises à jour
+
+Après une modification de `index.html` :
+1. augmente le numéro `app-build` en haut de `index.html` (format AAAAMMJJNN) ;
+2. change `VERSION` dans `sw.js`.
+
+L'iPhone (appli web) et l'APK Android téléchargent alors la nouvelle page tout seuls, au plus une fois par jour,
+à la prochaine ouverture (elle s'affiche à l'ouverture suivante). Les données enregistrées sont conservées.
+Seule une modification de la partie Android (`android/`) demande d'installer un nouvel APK.

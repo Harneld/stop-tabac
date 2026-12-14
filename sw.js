@@ -1,7 +1,7 @@
 // Garde l'appli en mémoire sur le téléphone : elle s'ouvre sans Internet,
 // et ne contacte le serveur que pour chercher une mise à jour, au plus une fois par jour.
 // Change VERSION à chaque mise à jour pour repartir d'une mémoire propre.
-var VERSION = "stoptabac-2";
+var VERSION = "stoptabac-3";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 var CHECK_KEY = "./__derniere-verification";
 var DAY = 24 * 60 * 60 * 1000;

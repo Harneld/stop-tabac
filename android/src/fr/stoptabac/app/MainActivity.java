@@ -1,6 +1,7 @@
 package fr.stoptabac.app;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -13,9 +14,20 @@ import android.webkit.CookieManager;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Écran unique de l'appli : il affiche la page assets/index.html,
@@ -28,6 +40,9 @@ import android.widget.TextView;
  */
 public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
+    /** Dernière version publiée de l'appli (même page que la version iPhone). */
+    private static final String UPDATE_URL = "https://harneld.github.io/stop-tabac/index.html";
+    private static final long DAY = 24L * 60 * 60 * 1000;
     private WebView web;
     private TextView backBar;
 
@@ -77,6 +92,24 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setWebViewClient(new WebViewClient() {
+            // Mise à jour automatique : si une version plus récente de la page a été téléchargée,
+            // on la sert à la place de celle incluse dans l'APK, à la même adresse
+            // (les données enregistrées restent donc les mêmes).
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+                if (HOME.equals(url)) {
+                    File f = updatedPage();
+                    if (f != null) {
+                        try {
+                            return new WebResourceResponse("text/html", "utf-8", new FileInputStream(f));
+                        } catch (Exception e) {
+                            // fichier illisible : on garde la page de l'APK
+                        }
+                    }
+                }
+                return null;
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url.startsWith("file:")) return false;
@@ -107,6 +140,79 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl(HOME);
         }
+        checkForUpdate();
+    }
+
+    // ---------- Mise à jour automatique (au plus une fois par jour) ----------
+
+    private File downloadedFile() {
+        return new File(getFilesDir(), "index-maj.html");
+    }
+
+    /** Numéro de version écrit dans la page : <meta name="app-build" content="..."> */
+    private static long buildOf(String html) {
+        Matcher m = Pattern.compile("name=\"app-build\" content=\"(\\d+)\"").matcher(html);
+        return m.find() ? Long.parseLong(m.group(1)) : 0;
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return out.toString("UTF-8");
+    }
+
+    private long bundledBuild() {
+        try {
+            return buildOf(readAll(getAssets().open("index.html")));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** La page téléchargée, seulement si elle est plus récente que celle de l'APK. */
+    private File updatedPage() {
+        File f = downloadedFile();
+        if (!f.exists()) return null;
+        SharedPreferences p = getSharedPreferences("maj", MODE_PRIVATE);
+        return p.getLong("build", 0) > bundledBuild() ? f : null;
+    }
+
+    private void checkForUpdate() {
+        final SharedPreferences p = getSharedPreferences("maj", MODE_PRIVATE);
+        if (System.currentTimeMillis() - p.getLong("lastCheck", 0) < DAY) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(UPDATE_URL).openConnection();
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(15000);
+                    c.setUseCaches(false);
+                    if (c.getResponseCode() != 200) return;
+                    String html = readAll(c.getInputStream());
+                    p.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
+                    long build = buildOf(html);
+                    // Vérifications : page complète de l'appli, et plus récente que ce qu'on a déjà.
+                    if (html.length() < 10000 || !html.contains("Stop Tabac") || !html.contains("</html>")) return;
+                    if (build <= Math.max(bundledBuild(), p.getLong("build", 0))) return;
+                    File tmp = new File(getFilesDir(), "index-maj.tmp");
+                    FileOutputStream out = new FileOutputStream(tmp);
+                    out.write(html.getBytes("UTF-8"));
+                    out.close();
+                    if (tmp.renameTo(downloadedFile())) {
+                        p.edit().putLong("build", build).apply();
+                    }
+                } catch (Exception e) {
+                    // pas d'Internet ou serveur indisponible : on réessaiera plus tard
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+            }
+        }).start();
     }
 
     /** Revient à la page de l'appli (dernière page de l'appli dans l'historique). */
