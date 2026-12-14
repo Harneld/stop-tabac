@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Numéro de version : à augmenter à chaque mise à jour (l'APK s'en sert pour se mettre à jour) -->
-<meta name="app-build" content="2026121404">
-<meta name="app-version" content="1.4.0">
+<meta name="app-build" content="2026121405">
+<meta name="app-version" content="1.5.0">
 <meta name="theme-color" content="#0b1f19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -100,6 +100,10 @@
   .choice svg { width: 64px; height: 32px; flex: none; }
   .choice:active, .choice:focus-visible { border-color: var(--green); outline: none; }
   .back { background: none; border: none; color: var(--muted); font-size: 15px; padding: 4px 0 14px; }
+  .share-btn { width: 100%; margin-top: 16px; padding: 11px; border-radius: 999px; border: 1px solid var(--green-dark);
+    background: none; color: var(--green); font-size: 15px; font-weight: 600; cursor: pointer; }
+  #shareCanvas { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--line); }
+  .share-msg { text-align: center; font-size: 14px; margin: 10px 0 0; min-height: 1em; }
   .daytip { display: flex; gap: 12px; align-items: flex-start; }
   .daytip .ico { font-size: 22px; line-height: 1.2; }
   .daytip p { margin: 0; font-size: 15px; line-height: 1.45; }
@@ -216,6 +220,7 @@
     <div class="clock" id="dClock">00 h 00 min 00 s</div>
     <div class="hours" id="dHours"></div>
     <div class="since" id="dSince"></div>
+    <button type="button" class="share-btn" id="btnShare">📸 Partager mon étape</button>
   </section>
 
   <section class="card" id="tipCard">
@@ -350,6 +355,23 @@
     </div>
   </section>
 </main>
+
+<!-- ===================== PARTAGER MON ÉTAPE ===================== -->
+<section id="sharePage" class="hidden">
+  <div class="card">
+    <div class="label">Partager mon étape</div>
+    <p class="sub" style="margin:0 0 12px">Voici ton image. Elle est fabriquée sur ton téléphone, rien n'est envoyé tant que tu ne choisis pas où la partager.</p>
+    <canvas id="shareCanvas" width="1080" height="1080"></canvas>
+    <div class="switch" style="margin-top:14px"><label for="shMoney">Afficher mes économies</label><input type="checkbox" id="shMoney" checked></div>
+    <div class="switch" id="shAvoidRow"><label for="shAvoid" id="shAvoidLabel">Afficher ce que j'ai évité</label><input type="checkbox" id="shAvoid" checked></div>
+    <div class="switch"><label for="shDate">Afficher la date d'arrêt</label><input type="checkbox" id="shDate" checked></div>
+  </div>
+  <p class="sub hidden" id="shOld" style="text-align:center;margin:0 0 12px">Pour partager l'image, installe la dernière version de l'appli (fichier StopTabac.apk).</p>
+  <button type="button" class="primary" id="shGo">Partager</button>
+  <button type="button" class="secondary" id="shSave">Enregistrer l'image</button>
+  <p class="share-msg" id="shMsg"></p>
+  <button type="button" class="secondary" id="shBack">Retour au suivi</button>
+</section>
 
 <!-- ===================== APRÈS « J'AI CRAQUÉ » ===================== -->
 <section id="relapsePage" class="hidden">
@@ -772,6 +794,122 @@
     $("tipText").textContent = list[idx];
   }
 
+  // ----- Partager mon étape (image dessinée sur le téléphone) -----
+  var shareBlob = null, shareName = "stop-tabac.png";
+  function isAndroidWebView() { return /; wv\)/.test(navigator.userAgent); }
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  function shareHeadline(days, hours) {
+    if (days >= 365) { var y = Math.floor(days / 365); return y === 1 ? "Plus d'un an !" : "Plus de " + y + " ans !"; }
+    if (days >= 30) { var m = Math.floor(days / 30.44); return m <= 1 ? "Plus d'un mois !" : "Plus de " + m + " mois !"; }
+    if (days >= 7) { var w = Math.floor(days / 7); return w === 1 ? "Plus d'une semaine !" : "Plus de " + w + " semaines !"; }
+    if (days >= 1) return "Chaque jour compte !";
+    return "C'est parti !";
+  }
+  function drawShare() {
+    var d = load(); if (!d) return;
+    var r = compute(d, Date.now());
+    var cv = $("shareCanvas"), c = cv.getContext("2d"), W = 1080, F = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    var isVape = d.product === "vape", isCan = d.product === "cannabis";
+    var g = c.createLinearGradient(0, 0, W, W);
+    g.addColorStop(0, "#14503a"); g.addColorStop(1, "#0b1f19");
+    c.fillStyle = g; c.fillRect(0, 0, W, W);
+    c.fillStyle = "rgba(79,209,139,0.07)";
+    c.beginPath(); c.arc(W - 90, 120, 260, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(80, W - 60, 200, 0, Math.PI * 2); c.fill();
+    c.textAlign = "center"; c.textBaseline = "alphabetic";
+    // En-tête
+    c.font = "700 44px " + F; c.fillStyle = "#eaf5ef";
+    var w1 = c.measureText("Stop ").width, w2 = c.measureText("Tabac").width, x0 = (W - w1 - w2) / 2;
+    c.textAlign = "left"; c.fillText("Stop ", x0, 110); c.fillStyle = "#4fd18b"; c.fillText("Tabac", x0 + w1, 110);
+    c.textAlign = "center";
+    // Grand chiffre
+    var days = Math.floor(Math.max(0, r.elapsed) / DAY), hours = Math.floor(Math.max(0, r.elapsed) / 3600000);
+    var num = days >= 1 ? days : hours, unit = days >= 1 ? (days > 1 ? "jours" : "jour") : (hours > 1 ? "heures" : "heure");
+    c.fillStyle = "#4fd18b"; c.font = "800 260px " + F; c.fillText(intFr(num), W / 2, 420);
+    c.fillStyle = "#eaf5ef"; c.font = "700 64px " + F;
+    c.fillText(unit + " sans " + noun(d.product) + " !", W / 2, 510, W - 120);
+    c.fillStyle = "#f0a45d"; c.font = "600 46px " + F;
+    c.fillText(shareHeadline(days, hours), W / 2, 585);
+    // Cases
+    var boxes = [];
+    if ($("shMoney").checked && r.net >= 1) boxes.push([Math.floor(r.net).toLocaleString("fr-FR") + " €", "économisés"]);
+    if ($("shAvoid").checked && !isCan) {
+      if (isVape) boxes.push([intFr(r.ml) + " ml", "d'e-liquide évités"]);
+      else boxes.push([intFr(r.avoided), Math.floor(r.avoided) > 1 ? "cigarettes évitées" : "cigarette évitée"]);
+    }
+    var bw = boxes.length === 2 ? 430 : 560, gap = 40, total = boxes.length * bw + (boxes.length - 1) * gap, bx = (W - total) / 2;
+    boxes.forEach(function (b, i) {
+      var x = bx + i * (bw + gap), y = 650;
+      c.fillStyle = "rgba(19,50,39,0.92)"; roundRect(c, x, y, bw, 190, 32); c.fill();
+      c.strokeStyle = "#23493b"; c.lineWidth = 3; c.stroke();
+      c.fillStyle = "#4fd18b"; c.font = "800 74px " + F; c.fillText(b[0], x + bw / 2, y + 100, bw - 40);
+      c.fillStyle = "#9dbcae"; c.font = "500 36px " + F; c.fillText(b[1], x + bw / 2, y + 152, bw - 40);
+    });
+    // Pied
+    c.fillStyle = "#9dbcae"; c.font = "500 34px " + F;
+    if ($("shDate").checked) {
+      var q = new Date(d.quitAt);
+      c.fillText("Depuis le " + q.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), W / 2, boxes.length ? 940 : 760);
+    }
+    shareName = "stop-tabac-" + num + "-" + (days >= 1 ? "jours" : "heures") + ".png";
+    shareBlob = null;
+    if (cv.toBlob) cv.toBlob(function (b) { shareBlob = b; }, "image/png");
+  }
+  function shareMsg(t) { $("shMsg").textContent = t; }
+  function downloadShare() {
+    var a = document.createElement("a");
+    a.href = $("shareCanvas").toDataURL("image/png"); a.download = shareName;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function openShare() {
+    var d = load(); if (!d) return;
+    $("shAvoidRow").classList.toggle("hidden", d.product === "cannabis");
+    $("shAvoidLabel").textContent = d.product === "vape" ? "Afficher l'e-liquide évité" : "Afficher les cigarettes évitées";
+    var bridge = window.StopTabacAndroid, oldApk = isAndroidWebView() && !bridge;
+    $("shOld").classList.toggle("hidden", !oldApk);
+    $("shGo").classList.toggle("hidden", oldApk);
+    $("shSave").classList.toggle("hidden", !!(oldApk || (bridge && !bridge.canSave())));
+    shareMsg("");
+    drawShare();
+    $("dashboard").classList.add("hidden");
+    $("btnEdit").classList.add("hidden");
+    $("sharePage").classList.remove("hidden");
+    window.scrollTo(0, 0);
+  }
+  $("btnShare").addEventListener("click", openShare);
+  ["shMoney", "shAvoid", "shDate"].forEach(function (id) { $(id).addEventListener("change", function () { shareMsg(""); drawShare(); }); });
+  $("shBack").addEventListener("click", function () { $("sharePage").classList.add("hidden"); showDashboard(); });
+  $("shGo").addEventListener("click", function () {
+    shareMsg("");
+    var bridge = window.StopTabacAndroid;
+    if (bridge) {
+      if (!bridge.shareImage($("shareCanvas").toDataURL("image/png").split(",")[1], shareName)) shareMsg("Le partage n'a pas fonctionné, réessaie.");
+      return;
+    }
+    if (shareBlob && window.File && navigator.canShare) {
+      var f = new File([shareBlob], shareName, { type: "image/png" });
+      if (navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f] }).catch(function () {});
+        return;
+      }
+    }
+    downloadShare();
+    shareMsg("Ton appareil ne propose pas de menu de partage ici : l'image a été téléchargée.");
+  });
+  $("shSave").addEventListener("click", function () {
+    var bridge = window.StopTabacAndroid;
+    if (bridge) {
+      shareMsg(bridge.saveImage($("shareCanvas").toDataURL("image/png").split(",")[1], shareName)
+        ? "Image enregistrée dans tes photos (dossier Stop Tabac)." : "L'enregistrement n'a pas fonctionné.");
+      return;
+    }
+    downloadShare();
+    shareMsg("Image téléchargée.");
+  });
+
   function render() {
     var d = load();
     if (!d) return;
@@ -796,6 +934,7 @@
     $("craveCard").classList.toggle("hidden", stopped);
     $("btnRelapse").classList.toggle("hidden", stopped);
     $("btnRestart").classList.toggle("hidden", !stopped);
+    $("btnShare").classList.toggle("hidden", stopped || r.elapsed < 3600000);
     $("nextCard").classList.toggle("hidden", stopped);
     renderTip(d);
     renderStory(d, r);

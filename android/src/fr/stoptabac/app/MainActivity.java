@@ -1,16 +1,22 @@
 package fr.stoptabac.app;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -24,6 +30,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.regex.Matcher;
@@ -49,6 +56,91 @@ public class MainActivity extends Activity {
     private volatile boolean checking = false;
     private WebView web;
     private TextView backBar;
+    /** Adresse de la page affichée : le partage d'image n'est permis que depuis la page de l'appli. */
+    private volatile String currentUrl = "";
+
+    /**
+     * « Partager mon étape » : la page dessine l'image, puis l'envoie ici
+     * pour ouvrir le menu de partage du téléphone ou l'enregistrer dans les photos.
+     */
+    private class Bridge {
+        private boolean fromApp() {
+            return currentUrl != null && currentUrl.startsWith("file:///android_asset/");
+        }
+
+        private byte[] decode(String b64) {
+            byte[] png = Base64.decode(b64, Base64.DEFAULT);
+            if (png.length < 8 || png.length > 8 * 1024 * 1024 || png[1] != 'P' || png[2] != 'N' || png[3] != 'G') return null;
+            return png;
+        }
+
+        private String safeName(String name) {
+            return name != null && name.matches("[a-z0-9-]{1,60}\\.png") ? name : "stop-tabac.png";
+        }
+
+        @JavascriptInterface
+        public boolean canSave() {
+            return Build.VERSION.SDK_INT >= 29;
+        }
+
+        @JavascriptInterface
+        public boolean shareImage(String b64, String name) {
+            if (!fromApp()) return false;
+            try {
+                byte[] png = decode(b64);
+                if (png == null) return false;
+                File dir = ShareProvider.dir(MainActivity.this);
+                dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File o : old) o.delete();
+                File f = new File(dir, safeName(name));
+                FileOutputStream out = new FileOutputStream(f);
+                out.write(png);
+                out.close();
+                Uri uri = Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + f.getName());
+                final Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("image/png");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.setClipData(ClipData.newRawUri("", uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            startActivity(Intent.createChooser(send, "Partager mon étape"));
+                        } catch (Exception e) {
+                            // aucune appli de partage
+                        }
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Enregistre l'image dans Photos > Pictures/Stop Tabac (Android 10 et plus, sans autorisation à demander). */
+        @JavascriptInterface
+        public boolean saveImage(String b64, String name) {
+            if (!fromApp() || Build.VERSION.SDK_INT < 29) return false;
+            try {
+                byte[] png = decode(b64);
+                if (png == null) return false;
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName(name));
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                v.put("relative_path", "Pictures/Stop Tabac");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return false;
+                OutputStream out = getContentResolver().openOutputStream(uri);
+                out.write(png);
+                out.close();
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
 
     private static boolean isInApp(String url) {
         Uri u = Uri.parse(url);
@@ -132,9 +224,11 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
+                currentUrl = url == null ? "" : url;
                 backBar.setVisibility(url != null && url.startsWith("file:") ? View.GONE : View.VISIBLE);
             }
         });
+        web.addJavascriptInterface(new Bridge(), "StopTabacAndroid");
         root.addView(web, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
