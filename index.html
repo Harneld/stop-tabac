@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Numéro de version : à augmenter à chaque mise à jour (l'APK s'en sert pour se mettre à jour) -->
-<meta name="app-build" content="2026121406">
-<meta name="app-version" content="1.5.1">
+<meta name="app-build" content="2026121407">
+<meta name="app-version" content="1.6.0">
 <meta name="theme-color" content="#0b1f19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -558,6 +558,27 @@
     </div>
     <div class="error" id="restoreError"></div>
     <button type="button" class="secondary" id="btnRestore">Restaurer</button>
+
+    <h2 style="margin:26px 0 4px">Donner mon avis</h2>
+    <p class="intro">Un problème, une idée d'amélioration ? Écris-le ici : ton message s'ouvrira sur GitHub,
+      où tu n'auras plus qu'à appuyer sur « Create » (il faut être connecté à un compte GitHub).
+      Attention, ce message sera visible publiquement : n'y mets pas d'informations personnelles.</p>
+    <div class="chips" id="fbType" style="margin-bottom:12px">
+      <button type="button" class="chip on" data-t="Problème">🐞 Un problème</button>
+      <button type="button" class="chip" data-t="Idée">💡 Une idée</button>
+      <button type="button" class="chip" data-t="Autre">💬 Autre</button>
+    </div>
+    <div class="field">
+      <label for="fFbTitle">Titre</label>
+      <input type="text" id="fFbTitle" maxlength="100" placeholder="En quelques mots">
+    </div>
+    <div class="field">
+      <label for="fFbText">Ton message</label>
+      <textarea id="fFbText" rows="5" maxlength="2000" placeholder="Explique ce qui s'est passé ou ce que tu aimerais"></textarea>
+    </div>
+    <div class="switch"><label for="fFbInfo">Joindre la version de l'appli et le type d'appareil</label><input type="checkbox" id="fFbInfo" checked></div>
+    <div class="error" id="fbError"></div>
+    <button type="button" class="secondary" id="btnFeedback">Envoyer sur GitHub</button>
   </div>
   </div>
 </form>
@@ -911,6 +932,39 @@
     }
     downloadShare();
     shareMsg("Image téléchargée.");
+  });
+
+  // ----- Donner mon avis : ouvre un ticket prérempli sur GitHub -----
+  var FEEDBACK_URL = "https://github.com/Harneld/stop-tabac/issues/new";
+  $("fbType").addEventListener("click", function (e) {
+    var c = e.target.closest ? e.target.closest(".chip") : null; if (!c) return;
+    Array.prototype.forEach.call(document.querySelectorAll("#fbType .chip"), function (x) { x.classList.toggle("on", x === c); });
+  });
+  function deviceLabel() {
+    var ua = navigator.userAgent;
+    var os = /iPhone|iPad|iPod/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : "Ordinateur";
+    var how = isAndroidWebView() ? "appli Android (APK)"
+      : (window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) ? "appli web installée"
+      : "navigateur";
+    return os + ", " + how;
+  }
+  $("btnFeedback").addEventListener("click", function () {
+    var title = $("fFbTitle").value.trim(), text = $("fFbText").value.trim();
+    var err = $("fbError");
+    if (!text) { err.textContent = "Écris ton message avant d'envoyer."; err.style.display = "block"; return; }
+    err.style.display = "none";
+    var on = document.querySelector("#fbType .chip.on"), type = on ? on.getAttribute("data-t") : "Autre";
+    if (!title) title = text.split("\n")[0].slice(0, 60);
+    var body = "**Type :** " + type + "\n\n" + text;
+    if ($("fFbInfo").checked) {
+      var v = document.querySelector('meta[name="app-version"]'), b = document.querySelector('meta[name="app-build"]');
+      body += "\n\n---\nVersion : " + (v ? v.content : "?") + " (" + (b ? b.content : "?") + ")\nAppareil : " + deviceLabel();
+    }
+    var url = FEEDBACK_URL + "?title=" + encodeURIComponent("[" + type + "] " + title) + "&body=" + encodeURIComponent(body);
+    if (isAndroidWebView()) { location.href = url; return; }   // l'APK l'ouvre dans le navigateur du téléphone
+    var w = window.open(url, "_blank");
+    if (w) { try { w.opener = null; } catch (e) {} }
+    if (!w) location.href = url;
   });
 
   function render() {
