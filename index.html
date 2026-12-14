@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1f19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Stop Tabac">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Stop Tabac</title>
+<meta name="claude:search" content="Application de suivi d'arrêt du tabac, de la cigarette électronique ou du cannabis : compteur de jours et d'heures sans consommer, calcul des économies réalisées en tenant compte des dépenses de cigarette électronique, et étapes santé. Interface mobile sombre et verte, avec un formulaire de réglages.">
+<style>
+  :root {
+    --bg: #0b1f19;
+    --card: #12302633;
+    --card-solid: #133227;
+    --line: #23493b;
+    --text: #eaf5ef;
+    --muted: #9dbcae;
+    --green: #4fd18b;
+    --green-dark: #1f7a4d;
+    --orange: #f0a45d;
+    --red: #ef7b6f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  button, input { font-family: inherit; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 16px 16px 40px; max-width: 560px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 18px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  header h1 span { color: var(--green); }
+  .btn-link { background: none; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 999px; padding: 8px 14px; font-size: 14px; }
+  .card { background: var(--card-solid); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px; margin-bottom: 14px; }
+  .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+  .hero { text-align: center; padding: 24px 16px; }
+  .hero .days { font-size: 64px; font-weight: 800; line-height: 1; color: var(--green); font-variant-numeric: tabular-nums; }
+  .hero .days small { font-size: 22px; font-weight: 600; color: var(--text); margin-left: 6px; }
+  .hero .clock { font-size: 26px; font-weight: 600; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .hero .hours { color: var(--muted); margin-top: 10px; font-size: 15px; }
+  .hero .since { color: var(--muted); margin-top: 4px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .grid .card { margin-bottom: 0; padding: 14px; }
+  .big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .big.green { color: var(--green); }
+  .big.orange { color: var(--orange); }
+  .big.red { color: var(--red); }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .money-main { text-align: center; }
+  .money-main .big { font-size: 44px; }
+  .rows { margin-top: 6px; }
+  .row { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .row:first-child { border-top: none; }
+  .row b { font-variant-numeric: tabular-nums; }
+  .minus { color: var(--orange); }
+  .milestone { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .milestone:first-of-type { border-top: none; }
+  .dot { flex: 0 0 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--bg); margin-top: 1px; }
+  .milestone.done .dot { background: var(--green); border-color: var(--green); }
+  .milestone .when { font-weight: 700; font-size: 14px; }
+  .milestone .what { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .milestone.done .what { color: var(--text); }
+  .progress { height: 6px; background: #0b1f19; border-radius: 6px; overflow: hidden; margin-top: 8px; }
+  .progress > div { height: 100%; background: var(--green); border-radius: 6px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.4; }
+
+  /* Formulaire */
+  form h2 { font-size: 17px; margin: 0 0 4px; }
+  form p.intro { color: var(--muted); font-size: 14px; margin: 0 0 14px; line-height: 1.45; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 14px; margin-bottom: 6px; }
+  .field .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  input[type=text], input[type=date], input[type=time] {
+    width: 100%; padding: 13px 12px; font-size: 17px; border-radius: 12px; color: var(--text);
+    background: #0b1f19; border: 1px solid var(--line); outline: none; color-scheme: dark; }
+  input:focus { border-color: var(--green); }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 0; font-size: 15px; }
+  .switch input { width: 22px; height: 22px; accent-color: var(--green); }
+  .vape-fields { display: none; }
+  .vape-fields.show { display: block; }
+  .primary { width: 100%; padding: 15px; border-radius: 14px; border: none; font-size: 17px; font-weight: 700;
+    background: var(--green); color: #06251a; margin-top: 4px; }
+  .secondary { width: 100%; padding: 13px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px;
+    background: none; color: var(--muted); margin-top: 10px; }
+  .error { color: var(--red); font-size: 14px; margin: 6px 0 10px; display: none; }
+  .choices { display: grid; gap: 12px; }
+  .choice { display: flex; align-items: center; gap: 16px; width: 100%; padding: 20px 18px; border-radius: 16px;
+    background: #0b1f19; border: 2px solid var(--line); color: var(--text); font-size: 18px; font-weight: 700; text-align: left; }
+  .choice svg { width: 64px; height: 32px; flex: none; }
+  .choice:active, .choice:focus-visible { border-color: var(--green); outline: none; }
+  .back { background: none; border: none; color: var(--muted); font-size: 15px; padding: 4px 0 14px; }
+  .fold summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; min-height: 28px; }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary .label { margin: 0; }
+  .fold .chev { width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .2s; }
+  .fold[open] .chev { transform: rotate(-135deg); margin-top: 4px; }
+  .fold[open] summary { margin-bottom: 8px; }
+  .sos-card { margin-bottom: 14px; padding: 16px 18px; border-radius: 18px; border: 1px solid #7a4a22; background: #3a2414; }
+  .sos-card summary { font-size: 16px; }
+  .sos-card summary small { color: #e9c9a8; font-size: 13px; }
+  .sos-card .chev { border-color: #e9c9a8; }
+  .sos-card[open] summary { margin-bottom: 14px; }
+  .sos-card .sos { background: #2a1a0e; }
+  .sos { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left;
+    padding: 16px 18px; margin-bottom: 14px; border-radius: 18px; border: 1px solid #7a4a22; background: #3a2414; color: var(--text); font-size: 16px; }
+  .sos small { color: #e9c9a8; font-size: 13px; }
+  .sos-go { background: var(--orange); color: #2a1606; font-weight: 800; border-radius: 999px; padding: 10px 18px; flex: none; }
+  .game-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+  .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .tile { aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--line); background: var(--card-solid);
+    font-size: 30px; color: transparent; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .tile.up { background: #0b1f19; border-color: var(--green); color: var(--text); }
+  .tile.found { background: var(--green-dark); border-color: var(--green-dark); color: #fff; }
+  .board.off .tile { opacity: .45; }
+  .area.off { pointer-events: none; opacity: .6; }
+  .relapse { width: 100%; padding: 14px; margin-bottom: 14px; border-radius: 14px; border: 1px solid #6b3530;
+    background: none; color: var(--red); font-size: 16px; font-weight: 700; }
+  .relapse.confirm { background: var(--red); color: #2a0b08; }
+  .hist { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .hist:first-child { border-top: none; }
+  .hist .d { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tl { position: relative; margin: 12px 0 4px; padding-left: 26px; }
+  .tl::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  .ev { position: relative; padding: 0 0 16px; }
+  .ev::before { content: ""; position: absolute; left: -24px; top: 4px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--muted); }
+  .ev.k-quit::before, .ev.k-now::before { background: var(--green); border-color: var(--green); }
+  .ev.k-relapse::before { background: var(--red); border-color: var(--red); }
+  .ev.k-game::before { background: var(--orange); border-color: var(--orange); }
+  .ev .t { font-weight: 700; font-size: 15px; }
+  .ev .w { color: var(--muted); font-size: 13px; }
+  .ev .x { font-size: 14px; margin-top: 2px; }
+  .call { display: block; text-align: center; text-decoration: none; padding: 14px; border-radius: 14px; margin: 12px 0 8px;
+    background: var(--green); color: #06251a; font-size: 20px; font-weight: 800; }
+  .call.chat { background: none; border: 2px solid var(--green); color: var(--green); font-size: 17px; }
+  .sos-card .sos { margin-bottom: 10px; }
+  .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pad { aspect-ratio: 1; border-radius: 22px; border: none; background: var(--c); opacity: .3; transition: opacity .12s, transform .12s; }
+  .pad.lit { opacity: 1; transform: scale(1.04); }
+  .pads.wait .pad { pointer-events: none; }
+  .echo-msg { text-align: center; font-weight: 700; min-height: 24px; margin: 0 0 12px; }
+  .bubbles { position: relative; height: 62vh; min-height: 320px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(#0f2e25, #0b1f19); border: 1px solid var(--line); touch-action: manipulation; }
+  .bubble { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); padding: 0;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(111,179,239,.25) 45%, rgba(79,209,139,.18)); }
+  .bubble.pop { transform: scale(1.5); opacity: 0; transition: transform .18s, opacity .18s; }
+  .breath { display: flex; align-items: center; justify-content: center; height: 56vh; min-height: 300px; }
+  .ring { position: relative; width: 260px; height: 260px; display: flex; align-items: center; justify-content: center; }
+  .orb { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(79,209,139,.55), rgba(79,209,139,.12));
+    border: 2px solid var(--green); transform: scale(.45); transition: transform 5s ease-in-out; }
+  .orb.big { transform: scale(1); }
+  .breath-txt { position: relative; font-size: 24px; font-weight: 700; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Stop <span>Tabac</span></h1>
+  <button class="btn-link hidden" id="btnEdit" type="button">Mes réglages</button>
+</header>
+
+<!-- ===================== TABLEAU DE BORD ===================== -->
+<main id="dashboard" class="hidden">
+
+  <section class="card hero">
+    <div class="label" id="heroLabel">Sans tabac depuis</div>
+    <div class="days"><span id="dDays">0</span><small id="dDaysWord">jours</small></div>
+    <div class="clock" id="dClock">00 h 00 min 00 s</div>
+    <div class="hours" id="dHours"></div>
+    <div class="since" id="dSince"></div>
+  </section>
+
+  <section class="card money-main">
+    <div class="label">Économies réelles</div>
+    <div class="big green" id="mNet">0,00 €</div>
+    <div class="sub" id="mNetSub"></div>
+    <div class="rows" style="text-align:left; margin-top:14px">
+      <div class="row"><span id="mGrossLabel">Argent non dépensé en cigarettes</span><b id="mGross">0,00 €</b></div>
+      <div class="row vape-only"><span>Dépensé en cigarette électronique</span><b class="minus" id="mVape">− 0,00 €</b></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="label" id="cLabel">Cigarettes évitées</div>
+      <div class="big" id="cAvoided">0</div>
+      <div class="sub" id="cPacks">0 paquet</div>
+    </section>
+    <section class="card">
+      <div class="label">Gain par jour</div>
+      <div class="big" id="pDay">0,00 €</div>
+      <div class="sub">économie nette</div>
+    </section>
+    <section class="card">
+      <div class="label">Par mois</div>
+      <div class="big" id="pMonth">0 €</div>
+      <div class="sub">à ce rythme</div>
+    </section>
+    <section class="card">
+      <div class="label">Par an</div>
+      <div class="big" id="pYear">0 €</div>
+      <div class="sub">à ce rythme</div>
+    </section>
+  </div>
+
+  <section class="card" id="nextCard">
+    <div class="label">Prochaine étape</div>
+    <div id="nextStep"></div>
+  </section>
+
+  <details class="card fold">
+    <summary><span class="label">Ce qui change dans ton corps</span><span class="chev" aria-hidden="true"></span></summary>
+    <div id="milestones"></div>
+    <div class="note" id="milestoneNote">Repères généraux issus de Tabac info service et de l'OMS. Ils varient d'une personne à l'autre.
+      Si tu utilises une cigarette électronique avec nicotine, certains effets (cœur, tension) peuvent être plus lents.</div>
+  </details>
+
+  <details class="sos-card fold" id="craveCard">
+    <summary><span><b>Envie de craquer ?</b><br><small>Joue 5 minutes ou parle à quelqu'un</small></span><span class="chev" aria-hidden="true"></span></summary>
+    <div class="label" style="margin:0 0 8px;color:#e9c9a8">Choisis une activité de 5 minutes</div>
+    <button type="button" class="sos" data-game="echo">
+      <span><b>Écho de couleurs</b><br><small>Pour la tête : retiens et reproduis la suite</small></span>
+      <span class="sos-go">Jouer</span>
+    </button>
+    <button type="button" class="sos" data-game="bubbles">
+      <span><b>Bulles à éclater</b><br><small>Pour les mains : éclate les bulles du doigt</small></span>
+      <span class="sos-go">Jouer</span>
+    </button>
+    <button type="button" class="sos" data-game="breath">
+      <span><b>Respiration guidée</b><br><small>Pour le stress : suis le cercle</small></span>
+      <span class="sos-go">Go</span>
+    </button>
+    <button type="button" class="sos" data-game="pairs" id="btnGame">
+      <span><b>Jeu de paires</b><br><small>Retrouve les symboles identiques</small></span>
+      <span class="sos-go">Jouer</span>
+    </button>
+    <div class="label" style="margin:6px 0 8px;color:#e9c9a8">Envie de parler ?</div>
+    <div id="talkBody"></div>
+  </details>
+
+  <button type="button" class="relapse" id="btnRelapse">J'ai craqué</button>
+  <p class="sub hidden" id="relapseHint" style="text-align:center;margin:-6px 0 14px">Touche encore pour confirmer. Ton temps et tes économies seront enregistrés.</p>
+  <button type="button" class="primary hidden" id="btnRestart" style="margin-bottom:14px">J'arrête à nouveau</button>
+
+  <section class="card" id="storyCard">
+    <div class="label">Mon histoire</div>
+    <div class="row" style="padding-top:0"><span>Total économisé depuis le début</span><b id="storyTotal" style="color:var(--green)"></b></div>
+    <div class="tl" id="story"></div>
+    <button type="button" class="secondary" id="btnBegan" style="margin-top:6px">+ Ajouter quand j'ai commencé à fumer</button>
+    <div class="hidden" id="beganForm" style="margin-top:12px">
+      <div class="field"><label for="fBegan">J'ai commencé à fumer le</label><input type="date" id="fBegan"></div>
+      <button type="button" class="primary" id="btnBeganSave">Ajouter à mon histoire</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== APRÈS « J'AI CRAQUÉ » ===================== -->
+<section id="relapsePage" class="hidden">
+  <div class="card" style="text-align:center;padding:26px 20px">
+    <h2 style="margin:0 0 12px;font-size:24px">Ce n'est pas grave.</h2>
+    <p style="line-height:1.55;margin:0 0 10px">Rechuter fait partie du chemin, la plupart des gens qui arrêtent pour de bon s'y reprennent plusieurs fois.
+      Détends-toi, fais baisser ton niveau de stress, et reviens quand tu souhaiteras arrêter à nouveau.</p>
+    <p class="sub" style="margin:0">Regarde, cette tentative t'a déjà permis de :</p>
+  </div>
+  <div class="card money-main">
+    <div class="label">Économiser</div>
+    <div class="big green" id="rpMoney">0,00 €</div>
+  </div>
+  <div class="grid">
+    <section class="card"><div class="label">Tenir</div><div class="big" id="rpTime" style="font-size:22px">0 h</div></section>
+    <section class="card"><div class="label" id="rpAvoidLabel">Éviter</div><div class="big" id="rpAvoid">0</div><div class="sub" id="rpAvoidSub"></div></section>
+  </div>
+  <p class="sub" style="text-align:center;margin:0 0 14px">Tout est enregistré dans « Mes tentatives ».</p>
+  <button type="button" class="primary" id="rpBack">Retour au suivi</button>
+</section>
+
+<!-- ===================== JEU 5 MINUTES ===================== -->
+<section id="game" class="hidden">
+  <div class="game-top">
+    <div><div class="label">Temps restant</div><div class="big green" id="gTime">5:00</div></div>
+    <div style="text-align:right"><div class="label" id="gScoreLabel">Paires trouvées</div><div class="big" id="gScore">0</div></div>
+  </div>
+  <div class="progress" style="margin-bottom:14px"><div id="gBar" style="width:100%"></div></div>
+  <p class="sub" id="gHint" style="margin:0 0 12px"></p>
+  <div class="board area" id="board"></div>
+  <div class="area" id="echo">
+    <p class="echo-msg" id="echoMsg"></p>
+    <div class="pads">
+      <button type="button" class="pad" data-p="0" style="--c:#4fd18b"></button>
+      <button type="button" class="pad" data-p="1" style="--c:#f0a45d"></button>
+      <button type="button" class="pad" data-p="2" style="--c:#6fb3ef"></button>
+      <button type="button" class="pad" data-p="3" style="--c:#e07ab8"></button>
+    </div>
+  </div>
+  <div class="area bubbles" id="bubbles"></div>
+  <div class="area breath" id="breath">
+    <div class="ring"><div class="orb" id="orb"></div><div class="breath-txt" id="breathTxt">Inspire</div></div>
+  </div>
+  <div class="card hidden" id="gEnd" style="text-align:center;margin-top:14px">
+    <div class="big green">Bravo !</div>
+    <p id="gEndText" style="line-height:1.5"></p>
+    <button type="button" class="primary" id="gAgain">Rejouer 5 minutes</button>
+  </div>
+  <button type="button" class="secondary" id="gQuit">Retour au suivi</button>
+</section>
+
+<!-- ===================== RÉGLAGES ===================== -->
+<form id="setup" class="card hidden" novalidate>
+  <h2 id="setupTitle">Bienvenue !</h2>
+  <p class="intro" id="setupIntro">Réponds à ces quelques questions une seule fois. Tout reste sur ton téléphone,
+    rien n'est envoyé sur Internet. Tu pourras tout modifier plus tard avec « Mes réglages ».</p>
+
+  <!-- Page 0 : quand as-tu commencé à fumer ? -->
+  <div id="step0" class="hidden">
+    <div class="field">
+      <label for="fStart">Quand as-tu commencé à fumer ?</label>
+      <input type="date" id="fStart">
+      <div class="hint">Une date approximative suffit. Elle apparaîtra au début de « Mon histoire ».</div>
+    </div>
+    <button type="button" class="primary" id="btnStep0">Suivant</button>
+    <button type="button" class="secondary" id="btnSkip0">Je ne sais plus, passer</button>
+  </div>
+
+  <!-- Page 1 : choix du produit -->
+  <div id="step1" class="hidden">
+    <button type="button" class="back" id="btnBack1">← Retour</button>
+    <div class="field"><label>Que consommes-tu ?</label></div>
+    <div class="choices">
+      <button type="button" class="choice" data-product="cigarette">
+        <svg viewBox="0 0 64 32" aria-hidden="true"><rect x="2" y="11" width="44" height="10" rx="3" fill="#eaf5ef"/><rect x="46" y="11" width="16" height="10" rx="3" fill="#f0a45d"/></svg>
+        <span>Cigarette</span>
+      </button>
+      <button type="button" class="choice" data-product="vape">
+        <svg viewBox="0 0 64 32" aria-hidden="true"><rect x="2" y="10" width="40" height="12" rx="4" fill="#9dbcae"/><rect x="42" y="12" width="12" height="8" rx="2" fill="#4fd18b"/><rect x="54" y="13.5" width="8" height="5" rx="2" fill="#eaf5ef"/></svg>
+        <span>Cigarette électronique</span>
+      </button>
+      <button type="button" class="choice" data-product="cannabis">
+        <svg viewBox="0 0 64 32" aria-hidden="true"><path d="M32 30 V18 M32 18 C30 10 31 5 32 1 C33 5 34 10 32 18 Z M32 18 C26 14 22 12 17 11 C21 15 26 17 32 18 Z M32 18 C38 14 42 12 47 11 C43 15 38 17 32 18 Z M32 19 C27 19 23 20 20 23 C25 23 29 21 32 19 Z M32 19 C37 19 41 20 44 23 C39 23 35 21 32 19 Z" fill="#4fd18b" stroke="#4fd18b" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        <span>Cannabis</span>
+      </button>
+    </div>
+    <button type="button" class="secondary hidden" id="btnCancel1">Annuler</button>
+  </div>
+
+  <!-- Page 2 (provisoire) : le reste des questions -->
+  <div id="step2">
+  <button type="button" class="back hidden" id="btnBack">← Retour</button>
+  <div class="field" id="fieldQuit">
+    <label>Quand as-tu arrêté de fumer ?</label>
+    <div class="two">
+      <input type="date" id="fDate" required>
+      <input type="time" id="fTime" required>
+    </div>
+    <div class="hint">La date et l'heure de ta dernière cigarette.</div>
+  </div>
+
+  <div id="canFields" class="hidden">
+    <div class="field">
+      <label for="fCanMonth">Combien dépensais-tu en cannabis par mois ? (€)</label>
+      <input type="text" inputmode="decimal" id="fCanMonth" placeholder="ex. 150">
+      <div class="hint">Une estimation suffit. C'est l'argent que tu vas économiser.</div>
+    </div>
+  </div>
+
+  <div id="cigFields">
+  <div class="field">
+    <label for="fCigs">Combien de cigarettes fumais-tu par jour ?</label>
+    <input type="text" inputmode="decimal" id="fCigs" placeholder="ex. 15">
+  </div>
+
+  <div class="two">
+    <div class="field">
+      <label for="fPrice">Prix d'un paquet (€)</label>
+      <input type="text" inputmode="decimal" id="fPrice" placeholder="ex. 12,50">
+    </div>
+    <div class="field">
+      <label for="fPerPack">Cigarettes par paquet</label>
+      <input type="text" inputmode="numeric" id="fPerPack" value="20">
+    </div>
+  </div>
+  </div>
+
+  <div class="switch" id="fieldVape">
+    <label for="fVape">J'utilise une cigarette électronique</label>
+    <input type="checkbox" id="fVape">
+  </div>
+
+  <div class="vape-fields" id="vapeFields">
+    <p class="intro" id="vapeIntro"></p>
+    <div class="field"><label>E-liquide</label></div>
+    <div class="two">
+      <div class="field">
+        <label for="fBottles">Flacons par mois</label>
+        <input type="text" inputmode="decimal" id="fBottles" placeholder="ex. 8">
+      </div>
+      <div class="field">
+        <label for="fBottlePrice">Prix d'un flacon (€)</label>
+        <input type="text" inputmode="decimal" id="fBottlePrice" placeholder="ex. 5,90">
+      </div>
+      <div class="field">
+        <label for="fBottleMl">Volume d'un flacon (ml)</label>
+        <input type="text" inputmode="decimal" id="fBottleMl" placeholder="ex. 10">
+      </div>
+      <div class="field">
+        <label for="fNicotine">Nicotine (mg/ml)</label>
+        <input type="text" inputmode="decimal" id="fNicotine" placeholder="ex. 6">
+      </div>
+    </div>
+    <div class="field">
+      <label for="fCoils">Résistances : combien dépenses-tu par mois ? (€)</label>
+      <input type="text" inputmode="decimal" id="fCoils" placeholder="ex. 12">
+      <div class="hint">Par exemple 4 résistances à 3 € par mois = 12.</div>
+    </div>
+    <div class="field" id="fieldGear">
+      <label for="fGear">Achat du matériel (cigarette électronique, batterie…) (€)</label>
+      <input type="text" inputmode="decimal" id="fGear" placeholder="ex. 40">
+      <div class="hint">Dépense faite une seule fois. Mets 0 si tu l'avais déjà.</div>
+    </div>
+  </div>
+
+  <div class="error" id="formError"></div>
+  <button class="primary" type="submit" id="btnSave">J'arrête</button>
+  <button class="secondary hidden" type="button" id="btnCancel">Annuler</button>
+  <button class="secondary hidden" type="button" id="btnReset">Tout effacer et recommencer</button>
+  </div>
+</form>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "stoptabac.v1";
+  var DAY = 86400000;
+  var DAYS_PER_MONTH = 30.4375;
+  var DAYS_PER_YEAR = 365.25;
+
+  var MILESTONES = [
+    { ms: 20 * 60 * 1000,      when: "20 minutes", what: "La tension et le pouls reviennent à la normale." },
+    { ms: 8 * 3600 * 1000,     when: "8 heures",   what: "Le monoxyde de carbone dans le sang diminue de moitié, les cellules sont mieux oxygénées." },
+    { ms: 24 * 3600 * 1000,    when: "24 heures",  what: "Le monoxyde de carbone est éliminé. Les poumons commencent à se nettoyer." },
+    { ms: 48 * 3600 * 1000,    when: "48 heures",  what: "Le goût et l'odorat s'améliorent." },
+    { ms: 72 * 3600 * 1000,    when: "72 heures",  what: "Respirer devient plus facile, les bronches se relâchent." },
+    { ms: 14 * DAY,            when: "2 semaines", what: "La circulation sanguine s'améliore, marcher devient plus facile." },
+    { ms: 30 * DAY,            when: "1 mois",     what: "La toux et la fatigue diminuent, le souffle revient." },
+    { ms: 90 * DAY,            when: "3 mois",     what: "Les poumons fonctionnent mieux, moins d'essoufflement." },
+    { ms: 365 * DAY,           when: "1 an",       what: "Le risque d'infarctus est réduit de moitié." },
+    { ms: 5 * 365 * DAY,       when: "5 ans",      what: "Le risque d'AVC rejoint presque celui d'un non-fumeur." },
+    { ms: 10 * 365 * DAY,      when: "10 ans",     what: "Le risque de cancer du poumon est divisé par deux." }
+  ];
+
+  // Repères pour l'arrêt du cannabis (Drogues info service). Le manque est passager.
+  var CANNABIS_MILESTONES = [
+    { ms: 24 * 3600 * 1000, when: "24 heures",  what: "Envies et nervosité peuvent apparaître : c'est normal et passager." },
+    { ms: 72 * 3600 * 1000, when: "72 heures",  what: "Le manque est souvent à son maximum (sommeil agité, irritabilité). Ensuite, ça redescend." },
+    { ms: 7 * DAY,          when: "1 semaine",  what: "Le sommeil commence à se régulariser, même si les rêves peuvent être intenses." },
+    { ms: 14 * DAY,         when: "2 semaines", what: "La plupart des symptômes de manque ont nettement diminué." },
+    { ms: 30 * DAY,         when: "1 mois",     what: "La mémoire et la concentration s'améliorent, l'énergie revient." },
+    { ms: 90 * DAY,         when: "3 mois",     what: "Chez un consommateur régulier, le THC n'est en général plus détectable dans l'organisme." },
+    { ms: 365 * DAY,        when: "1 an",       what: "Souffle, sommeil et mémoire profitent pleinement de l'arrêt." }
+  ];
+  var currentProduct = "cigarette";
+  function milestones() { return currentProduct === "cannabis" ? CANNABIS_MILESTONES : MILESTONES; }
+  function noun(prod) { return prod === "vape" ? "cigarette électronique" : prod === "cannabis" ? "cannabis" : "tabac"; }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- Stockage ----------
+  function load() {
+    var d;
+    try { var raw = localStorage.getItem(KEY); d = raw ? JSON.parse(raw) : memory; }
+    catch (e) { d = memory; }
+    return d ? ensureEvents(d) : d;
+  }
+  var memory = null;
+  function save(d) { memory = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+
+  // ---------- Formats ----------
+  function num(str) {
+    if (str === undefined || str === null) return NaN;
+    var s = String(str).trim().replace(/\s/g, "").replace(",", ".");
+    if (s === "") return NaN;
+    return Number(s);
+  }
+  function euros(v, decimals) {
+    if (decimals === undefined) decimals = 2;
+    return v.toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + " €";
+  }
+  function intFr(v) { return Math.floor(v).toLocaleString("fr-FR"); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function plural(n, one, many) { return n >= 2 ? many : one; }
+
+  // ---------- Calculs ----------
+  // E-liquide : € par jour. Les anciens réglages (« € par semaine ») restent pris en charge.
+  function liquidDaily(d) {
+    if (d.bottlesPerMonth !== undefined) return d.bottlesPerMonth * d.bottlePrice / DAYS_PER_MONTH;
+    return (d.liquidPerWeek || 0) / 7;
+  }
+  function compute(d, now) {
+    var quit = new Date(d.quitAt).getTime();
+    var elapsed = now - quit;
+    var days = Math.max(0, elapsed) / DAY;
+    if (d.product === "cannabis") {
+      // € par jour (les anciens réglages « par semaine » restent pris en charge)
+      var cd = d.cannabisPerMonth !== undefined ? d.cannabisPerMonth / DAYS_PER_MONTH : (d.cannabisPerWeek || 0) / 7;
+      return { elapsed: elapsed, days: days, avoided: 0, gross: days * cd, vapeSpent: 0,
+               net: days * cd, netPerDay: cd };
+    }
+    if (d.product === "vape") {
+      var spent = liquidDaily(d) + d.coilsPerMonth / DAYS_PER_MONTH;   // € par jour de cigarette électronique
+      return { elapsed: elapsed, days: days, avoided: 0, gross: days * spent, vapeSpent: 0,
+               net: days * spent, netPerDay: spent,
+               liquid: days * liquidDaily(d), coils: days * d.coilsPerMonth / DAYS_PER_MONTH,
+               ml: days * (d.bottlesPerMonth || 0) * (d.bottleMl || 0) / DAYS_PER_MONTH,
+               nicotineMg: days * (d.bottlesPerMonth || 0) * (d.bottleMl || 0) * (d.nicotine || 0) / DAYS_PER_MONTH };
+    }
+    var cigCost = d.cigsPerDay * d.packPrice / d.cigsPerPack;          // € par jour de cigarettes
+    var vapeDaily = d.vape ? (liquidDaily(d) + d.coilsPerMonth / DAYS_PER_MONTH) : 0;
+    var gross = days * cigCost;
+    var vapeSpent = d.vape ? days * vapeDaily + d.gearCost : 0;
+    return {
+      elapsed: elapsed,
+      days: days,
+      avoided: days * d.cigsPerDay,
+      gross: gross,
+      vapeSpent: vapeSpent,
+      net: gross - vapeSpent,
+      netPerDay: cigCost - vapeDaily
+    };
+  }
+
+  // ---------- Tableau de bord ----------
+  function renderMilestones(elapsed) {
+    var html = "";
+    for (var i = 0; i < milestones().length; i++) {
+      var m = milestones()[i];
+      var done = elapsed >= m.ms;
+      html += '<div class="milestone' + (done ? " done" : "") + '">' +
+        '<div class="dot">' + (done ? "✓" : "") + '</div>' +
+        '<div><div class="when">' + m.when + '</div><div class="what">' + m.what + '</div></div></div>';
+    }
+    $("milestones").innerHTML = html;
+
+    var next = null, prevMs = 0;
+    for (var j = 0; j < milestones().length; j++) {
+      if (elapsed < milestones()[j].ms) { next = milestones()[j]; break; }
+      prevMs = milestones()[j].ms;
+    }
+    if (!next) {
+      $("nextStep").innerHTML = '<div class="when">Toutes les étapes sont atteintes. Bravo !</div>';
+      return;
+    }
+    var pct = Math.max(0, Math.min(100, (elapsed - prevMs) / (next.ms - prevMs) * 100));
+    var remaining = next.ms - Math.max(0, elapsed);
+    $("nextStep").innerHTML =
+      '<div class="when">' + next.when + ' sans ' + noun(currentProduct) + '</div>' +
+      '<div class="what" style="color:var(--muted);font-size:14px;margin-top:2px">' + next.what + '</div>' +
+      '<div class="progress"><div style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<div class="sub">Encore ' + humanDuration(remaining) + '</div>';
+  }
+
+  function humanDuration(ms) {
+    var totalMin = Math.ceil(ms / 60000);
+    var d = Math.floor(totalMin / 1440);
+    var h = Math.floor((totalMin % 1440) / 60);
+    var m = totalMin % 60;
+    var parts = [];
+    if (d) parts.push(d + " " + plural(d, "jour", "jours"));
+    if (h) parts.push(h + " h");
+    if (m && !d) parts.push(m + " min");
+    return parts.length ? parts.join(" ") : "moins d'une minute";
+  }
+
+  var lastMilestoneKey = null;
+
+  // « Envie de parler ? » : la bonne ligne d'écoute selon ce que la personne arrête.
+  var HELPLINES = {
+    tabac: { name: "Tabac info service", tel: "3989", show: "39 89",
+      hours: "Du lundi au samedi, de 8 h à 20 h. Des tabacologues t'écoutent et peuvent te suivre gratuitement par téléphone.",
+      web: "https://tabac-info-service.fr/je-me-fais-accompagner/le-39-89", webLabel: "Ouvrir Tabac info service",
+      webNote: "Tabac info service ne propose pas de chat : sa page te permet de les contacter ou de trouver un tabacologue." },
+    cannabis: { name: "Drogues info service", tel: "0800231313", show: "0 800 23 13 13",
+      hours: "Appel anonyme et gratuit, 7 jours sur 7, de 8 h à 2 h.",
+      web: "https://www.drogues-info-service.fr/Drogues/Chat", webLabel: "Discuter par chat",
+      webNote: "Le chat est anonyme et gratuit, aux heures d'ouverture du service." }
+  };
+  var lastTalk = null;
+  function renderTalk(prod) {
+    var key = prod === "cannabis" ? "cannabis" : "tabac";
+    if (key === lastTalk) return;
+    lastTalk = key;
+    var h = HELPLINES[key];
+    $("talkBody").innerHTML =
+      '<p style="margin:0 0 4px;line-height:1.5">Parler à quelqu\'un peut vraiment aider quand l\'envie est forte. Appelle <b>' + h.name + '</b> :</p>' +
+      '<a class="call" href="tel:' + h.tel + '">' + h.show + '</a>' +
+      '<p class="sub" style="margin:0 0 8px;line-height:1.45">' + h.hours + '</p>' +
+      '<a class="call chat" href="' + h.web + '" target="_blank" rel="noopener">' + h.webLabel + '</a>' +
+      '<p class="sub" style="margin:0;line-height:1.45">' + h.webNote + '</p>';
+  }
+
+  function render() {
+    var d = load();
+    if (!d) return;
+    var stopped = !!d.stoppedAt;
+    // Après « J'ai craqué », le compteur est figé au moment de l'enregistrement.
+    var now = stopped ? new Date(d.stoppedAt).getTime() : Date.now();
+    var r = compute(d, now);
+
+    if (r.elapsed < 0) {
+      $("heroLabel").textContent = "Ton arrêt commence dans";
+      var left = -r.elapsed;
+      setCounter(left);
+    } else {
+      $("heroLabel").textContent = stopped ? "Tu as tenu"
+        : "Sans " + noun(d.product) + " depuis";
+      setCounter(r.elapsed);
+    }
+    var quitDate = new Date(d.quitAt);
+    $("dSince").textContent = (stopped ? "du " : "depuis le ") + longDate(quitDate) +
+      (stopped ? " au " + longDate(new Date(d.stoppedAt)) : "");
+
+    $("craveCard").classList.toggle("hidden", stopped);
+    $("btnRelapse").classList.toggle("hidden", stopped);
+    $("btnRestart").classList.toggle("hidden", !stopped);
+    $("nextCard").classList.toggle("hidden", stopped);
+    renderStory(d, r);
+
+    $("mNet").textContent = euros(r.net);
+    $("mNet").className = "big " + (r.net >= 0 ? "green" : "red");
+    var isVape = d.product === "vape", isCan = d.product === "cannabis";
+    renderTalk(d.product);
+    if (currentProduct !== (d.product || "cigarette")) { currentProduct = d.product || "cigarette"; lastMilestoneKey = null; }
+    $("milestoneNote").textContent = isCan
+      ? "Repères généraux issus de Drogues info service. Ils varient d'une personne à l'autre."
+      : "Repères généraux issus de Tabac info service et de l'OMS. Ils varient d'une personne à l'autre. Si tu utilises une cigarette électronique avec nicotine, certains effets (cœur, tension) peuvent être plus lents.";
+    $("mNetSub").textContent = isCan ? "argent que tu n'as pas dépensé en cannabis" : isVape ? "e-liquide et résistances que tu n'as pas achetés"
+      : d.vape ? "cigarettes non achetées, moins la cigarette électronique" : "argent que tu n'as pas dépensé en cigarettes";
+    $("mGrossLabel").textContent = "Argent non dépensé en " + (isCan ? "cannabis" : isVape ? "cigarette électronique" : "cigarettes");
+    $("mGross").textContent = euros(r.gross);
+    $("mVape").textContent = "− " + euros(r.vapeSpent);
+    var vapeRows = document.querySelectorAll(".vape-only");
+    for (var i = 0; i < vapeRows.length; i++) vapeRows[i].style.display = (d.vape && !isVape && !isCan) ? "" : "none";
+
+    if (isCan) {
+      $("cLabel").textContent = "Par semaine";
+      $("cAvoided").textContent = euros(r.netPerDay * 7, 0);
+      $("cPacks").textContent = "économisés à ce rythme";
+    } else if (isVape) {
+      $("cLabel").textContent = "E-liquide évité";
+      $("cAvoided").textContent = intFr(r.ml) + " ml";
+      $("cPacks").textContent = intFr(r.nicotineMg) + " mg de nicotine en moins";
+    } else {
+      $("cLabel").textContent = "Cigarettes évitées";
+      $("cAvoided").textContent = intFr(r.avoided);
+      var packs = r.avoided / d.cigsPerPack;
+      $("cPacks").textContent = packs.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " " + plural(packs, "paquet", "paquets");
+    }
+    $("pDay").textContent = euros(r.netPerDay);
+    $("pMonth").textContent = euros(r.netPerDay * DAYS_PER_MONTH, 0);
+    $("pYear").textContent = euros(r.netPerDay * DAYS_PER_YEAR, 0);
+    ["pDay", "pMonth", "pYear"].forEach(function (id) {
+      $(id).className = "big " + (r.netPerDay >= 0 ? "green" : "red");
+    });
+
+    // Les étapes ne changent pas chaque seconde : on ne les redessine que si besoin.
+    var reached = 0;
+    for (var k = 0; k < milestones().length; k++) if (r.elapsed >= milestones()[k].ms) reached++;
+    var key = reached + ":" + Math.floor(r.elapsed / 60000);
+    if (key !== lastMilestoneKey) { lastMilestoneKey = key; renderMilestones(r.elapsed); }
+  }
+
+  function longDate(dt) {
+    return dt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) +
+      " à " + pad(dt.getHours()) + " h " + pad(dt.getMinutes());
+  }
+  function shortDuration(ms) {
+    var totalMin = Math.floor(ms / 60000), d = Math.floor(totalMin / 1440), h = Math.floor((totalMin % 1440) / 60), m = totalMin % 60;
+    return (d ? d + " j " : "") + h + " h " + pad(m) + " min";
+  }
+  // ---------- Mon histoire (chronologie de tout ce qui se passe) ----------
+  var INSTALL_KEY = "stoptabac.installedAt";
+  function installedAt() {
+    try {
+      var v = localStorage.getItem(INSTALL_KEY);
+      if (!v) { v = new Date().toISOString(); localStorage.setItem(INSTALL_KEY, v); }
+      return v;
+    } catch (e) { return null; }
+  }
+  installedAt();
+
+  // Construit la liste d'événements à partir des anciennes données si besoin.
+  function ensureEvents(d) {
+    if (d.events) return d;
+    var ev = [];
+    (d.attempts || []).forEach(function (a) {
+      ev.push({ type: "quit", at: a.start, product: d.product || "cigarette" });
+      ev.push({ type: "relapse", at: a.end, durationMs: a.durationMs, net: a.net });
+    });
+    var last = d.attempts && d.attempts.length ? d.attempts[d.attempts.length - 1].start : null;
+    if (d.quitAt && d.quitAt !== last) ev.push({ type: "quit", at: d.quitAt, product: d.product || "cigarette" });
+    d.events = ev;
+    return d;
+  }
+  function addEvent(d, e) { ensureEvents(d); d.events.push(e); }
+
+  function whenText(iso, dateOnly) {
+    var dt = new Date(iso);
+    var day = dt.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+    return dateOnly ? day : day + " à " + pad(dt.getHours()) + " h " + pad(dt.getMinutes());
+  }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+
+  var lastStoryKey = null;
+  function renderStory(d, r) {
+    ensureEvents(d);
+    var items = d.events.slice();
+    var inst = installedAt();
+    // L'installation ne peut pas être postérieure au premier arrêt enregistré.
+    items.forEach(function (e) { if (e.type !== "began" && inst && new Date(e.at) < new Date(inst)) inst = e.at; });
+    if (inst) items.push({ type: "install", at: inst });
+    items.sort(function (a, b) { return (new Date(a.at) - new Date(b.at)) || ((a.type === "install" ? 0 : 1) - (b.type === "install" ? 0 : 1)); });
+
+    var total = 0;
+    items.forEach(function (e) { if (e.type === "relapse") total += e.net || 0; });
+    if (!d.stoppedAt) total += r.net;
+    $("storyTotal").textContent = euros(total);
+
+    var key = items.length + ":" + (d.stoppedAt || "") + ":" + Math.floor(Date.now() / 60000);
+    if (key === lastStoryKey) return;
+    lastStoryKey = key;
+
+    var html = items.map(function (e) {
+      var t = "", x = "";
+      if (e.type === "install") t = "J'ai installé l'application";
+      else if (e.type === "began") t = "J'ai commencé à fumer";
+      else if (e.type === "quit") t = e.product === "vape" ? "J'ai arrêté la cigarette électronique" : e.product === "cannabis" ? "J'ai arrêté le cannabis" : "J'ai arrêté de fumer";
+      else if (e.type === "relapse") { t = "J'ai repris"; x = "Après " + shortDuration(e.durationMs || 0) + ", avec " + euros(e.net || 0) + " économisés"; }
+      else if (e.type === "game") { t = "J'ai résisté à une envie"; var gs = Math.round((e.durationMs || 0) / 1000);
+        var G = GAMES[e.game || "pairs"] || GAMES.pairs;
+        x = G.name + " pendant " + Math.floor(gs / 60) + " min " + pad(gs % 60) + " s, " + e.pairs + " " + plural(e.pairs, G.unit[0], G.unit[1]); }
+      return '<div class="ev k-' + e.type + '"><div class="t">' + esc(t) + '</div><div class="w">' + esc(whenText(e.at, e.type === "began")) + '</div>' +
+        (x ? '<div class="x">' + esc(x) + '</div>' : '') + '</div>';
+    }).join("");
+    if (!d.stoppedAt && r.elapsed >= 0) {
+      html += '<div class="ev k-now"><div class="t">Aujourd\'hui</div><div class="x">' +
+        esc(shortDuration(r.elapsed) + " sans " + noun(d.product) + ", " + euros(r.net) + " économisés") + '</div></div>';
+    }
+    $("story").innerHTML = html;
+    var hasBegan = items.some(function (e) { return e.type === "began"; });
+    $("btnBegan").classList.toggle("hidden", hasBegan || !$("beganForm").classList.contains("hidden"));
+  }
+
+  $("btnBegan").addEventListener("click", function () {
+    $("beganForm").classList.remove("hidden");
+    $("btnBegan").classList.add("hidden");
+  });
+  $("btnBeganSave").addEventListener("click", function () {
+    var v = $("fBegan").value;
+    if (!v) return;
+    var p = v.split("-");
+    var d = load(); if (!d) return;
+    addEvent(d, { type: "began", at: new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0).toISOString() });
+    save(d);
+    $("beganForm").classList.add("hidden");
+    lastStoryKey = null;
+    render();
+  });
+
+  function setCounter(ms) {
+    var totalSec = Math.floor(ms / 1000);
+    var days = Math.floor(totalSec / 86400);
+    var h = Math.floor((totalSec % 86400) / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    $("dDays").textContent = days.toLocaleString("fr-FR");
+    $("dDaysWord").textContent = plural(days, "jour", "jours");
+    $("dClock").textContent = pad(h) + " h " + pad(m) + " min " + pad(s) + " s";
+    var totalHours = Math.floor(totalSec / 3600);
+    $("dHours").textContent = "soit " + totalHours.toLocaleString("fr-FR") + " " + plural(totalHours, "heure", "heures") + " au total";
+  }
+
+  // ---------- Formulaire ----------
+  var restartMode = false;   // « J'arrête à nouveau » : questionnaire repris à la page « Que consommes-tu ? »
+  function showSetup(existing, restart) {
+    restartMode = !!(existing && restart);
+    $("dashboard").classList.add("hidden");
+    $("btnEdit").classList.add("hidden");
+    $("setup").classList.remove("hidden");
+    $("formError").style.display = "none";
+    var now = new Date();
+    if (existing) {
+      $("setupTitle").textContent = "Mes réglages";
+      $("setupIntro").textContent = "Modifie ce que tu veux. Les calculs se mettent à jour tout de suite.";
+      var q = new Date(existing.quitAt);
+      $("fDate").value = q.getFullYear() + "-" + pad(q.getMonth() + 1) + "-" + pad(q.getDate());
+      $("fTime").value = pad(q.getHours()) + ":" + pad(q.getMinutes());
+      $("fCigs").value = fr(existing.cigsPerDay);
+      $("fPrice").value = fr(existing.packPrice);
+      $("fPerPack").value = fr(existing.cigsPerPack);
+      $("fVape").checked = !!existing.vape;
+      product = existing.product || "cigarette";
+      $("fBottles").value = fr(existing.bottlesPerMonth);
+      $("fBottlePrice").value = fr(existing.bottlePrice);
+      $("fBottleMl").value = fr(existing.bottleMl);
+      $("fNicotine").value = fr(existing.nicotine);
+      $("fCoils").value = fr(existing.coilsPerMonth);
+      $("fCanMonth").value = fr(existing.cannabisPerMonth !== undefined ? existing.cannabisPerMonth
+        : existing.cannabisPerWeek !== undefined ? Math.round(existing.cannabisPerWeek * DAYS_PER_MONTH / 7) : undefined);
+      $("fGear").value = fr(existing.gearCost);
+      $("btnCancel").classList.remove("hidden");
+      $("btnReset").classList.remove("hidden");
+    } else {
+      $("setupTitle").textContent = "Bienvenue !";
+      $("setupIntro").textContent = "Réponds à ces quelques questions une seule fois. Tout reste sur ton téléphone, " +
+        "rien n'est envoyé sur Internet. Tu pourras tout modifier plus tard avec « Mes réglages ».";
+      ["fCigs", "fPrice", "fBottles", "fBottlePrice", "fBottleMl", "fNicotine", "fCoils", "fGear", "fCanMonth"].forEach(function (id) { $(id).value = ""; });
+      $("fPerPack").value = "20";
+      $("fVape").checked = false;
+      product = "cigarette";
+      $("fDate").value = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+      $("fTime").value = pad(now.getHours()) + ":" + pad(now.getMinutes());
+      $("btnCancel").classList.add("hidden");
+      $("btnReset").classList.add("hidden");
+    }
+    inWizardMode = false;
+    toggleVape();
+    $("btnBack").classList.add("hidden");
+    $("setupIntro").classList.remove("hidden");
+    // Premier lancement : « J'arrête » lance le compteur. Dans « Mes réglages » : simple enregistrement.
+    $("btnSave").textContent = existing ? "Enregistrer" : "J'arrête";
+    $("btnBack1").classList.toggle("hidden", restartMode);
+    $("btnCancel1").classList.toggle("hidden", !restartMode);
+    if (restartMode) {
+      $("setupTitle").textContent = "On recommence !";
+      $("setupIntro").textContent = "Vérifie tes informations : ton prix ou ta consommation ont peut-être changé depuis la dernière fois.";
+      $("btnReset").classList.add("hidden");
+      $("btnSave").textContent = "J'arrête";
+      setupStep = 0; goStep(1);
+    } else if (existing) { setupStep = -1; goStep(2); } else { setupStep = 0; $("fStart").value = ""; goStep(0); }
+  }
+  var setupStep = 0;   // -1 = « Mes réglages » (tout sur une page)
+  function goStep(n) {
+    $("step0").classList.toggle("hidden", n !== 0);
+    $("step1").classList.toggle("hidden", n !== 1);
+    $("step2").classList.toggle("hidden", n !== 2);
+    // Le texte d'accueil n'apparaît que sur la première page (ou dans « Mes réglages »).
+    $("setupIntro").classList.toggle("hidden", setupStep !== -1 && n !== (restartMode ? 1 : 0));
+    if (setupStep !== -1) setupStep = n;
+    window.scrollTo(0, 0);
+  }
+  $("btnStep0").addEventListener("click", function () {
+    if (!$("fStart").value) { $("fStart").focus(); return; }
+    goStep(1);
+  });
+  $("btnSkip0").addEventListener("click", function () { $("fStart").value = ""; goStep(1); });
+  $("btnBack1").addEventListener("click", function () { goStep(0); });
+  var chosen = document.querySelectorAll(".choice");
+  for (var c = 0; c < chosen.length; c++) {
+    chosen[c].addEventListener("click", function () {
+      product = this.getAttribute("data-product");
+      $("fVape").checked = false;
+      // Pages du premier lancement : pas de date d'arrêt, « J'arrête » lance le compteur.
+      inWizardMode = true;
+      toggleVape();
+      $("btnBack").classList.remove("hidden");
+      goStep(2);
+    });
+  }
+  $("btnBack").addEventListener("click", function () { goStep(1); });
+
+  function fr(v) { return (v === undefined || v === null) ? "" : String(v).replace(".", ","); }
+
+  function showDashboard() {
+    $("setup").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    $("btnEdit").classList.remove("hidden");
+    lastMilestoneKey = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  // Produit suivi : "cigarette" (arrêt de la cigarette, cigarette électronique éventuelle en déduction)
+  // ou "vape" (arrêt de la cigarette électronique : on économise l'e-liquide et les résistances).
+  var product = "cigarette";
+  var inWizardMode = false;
+
+  function toggleVape() {
+    var isVape = product === "vape", isCan = product === "cannabis";
+    $("canFields").classList.toggle("hidden", !isCan);
+    $("cigFields").classList.toggle("hidden", isVape || isCan);
+    $("fieldVape").classList.toggle("hidden", isVape || isCan || inWizardMode);
+    $("fieldQuit").classList.toggle("hidden", inWizardMode);
+    $("fieldGear").classList.toggle("hidden", isVape);
+    $("vapeFields").classList.toggle("show", isVape || (!isCan && $("fVape").checked));
+    $("vapeIntro").textContent = isVape
+      ? "Indique ce que tu dépensais en cigarette électronique : c'est l'argent que tu vas économiser. Une estimation suffit."
+      : "Ces dépenses sont retirées de tes économies pour afficher ce que tu gagnes vraiment. Une estimation suffit, mets 0 si tu ne sais pas.";
+  }
+
+  function fail(msg) {
+    $("formError").textContent = msg;
+    $("formError").style.display = "block";
+    $("formError").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function orZero(v) { return isNaN(v) ? 0 : v; }
+
+  $("setup").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var quit;
+    if ($("fieldQuit").classList.contains("hidden")) {
+      quit = new Date();
+    } else {
+      var date = $("fDate").value, time = $("fTime").value || "00:00";
+      if (!date) return fail("Indique la date de ton arrêt.");
+      var parts = date.split("-"), tp = time.split(":");
+      quit = new Date(+parts[0], +parts[1] - 1, +parts[2], +tp[0], +tp[1], 0, 0);
+      if (isNaN(quit.getTime())) return fail("La date ou l'heure n'est pas valide.");
+    }
+
+    var isVape = product === "vape", isCan = product === "cannabis";
+    var canMonth = num($("fCanMonth").value);
+    if (isCan && !(canMonth > 0)) return fail("Indique combien tu dépensais en cannabis par mois.");
+    var cigs = num($("fCigs").value);
+    var price = num($("fPrice").value);
+    var perPack = num($("fPerPack").value);
+    if (!isVape && !isCan) {
+      if (!(cigs > 0)) return fail("Indique combien de cigarettes tu fumais par jour.");
+      if (!(price > 0)) return fail("Indique le prix d'un paquet.");
+      if (!(perPack > 0)) return fail("Indique le nombre de cigarettes dans un paquet (souvent 20).");
+    }
+
+    var vape = !isVape && !isCan && $("fVape").checked;
+    var bottles = orZero(num($("fBottles").value));
+    var bottlePrice = orZero(num($("fBottlePrice").value));
+    var bottleMl = orZero(num($("fBottleMl").value));
+    var nicotine = orZero(num($("fNicotine").value));
+    var coils = orZero(num($("fCoils").value));
+    var gear = isVape ? 0 : orZero(num($("fGear").value));
+    if (bottles < 0 || bottlePrice < 0 || bottleMl < 0 || nicotine < 0 || coils < 0 || gear < 0)
+      return fail("Les valeurs ne peuvent pas être négatives.");
+    if (isVape || vape) {
+      if (!(bottles > 0)) return fail("Indique combien de flacons d'e-liquide tu utilises par mois.");
+      if (!(bottlePrice > 0)) return fail("Indique le prix d'un flacon.");
+      if (!(bottleMl > 0)) return fail("Indique le volume d'un flacon (en ml, souvent 10).");
+    }
+
+    // On garde l'historique des tentatives (et l'état « j'ai craqué ») quand on modifie les réglages.
+    var prev = load();
+    var events;
+    if (prev && restartMode) {
+      // Nouvelle tentative : on garde toute l'histoire et on ajoute le nouvel arrêt.
+      events = ensureEvents(prev).events;
+      events.push({ type: "quit", at: quit.toISOString(), product: product });
+      delete prev.stoppedAt;
+      restartMode = false;
+      lastMilestoneKey = null;
+    } else if (prev) {
+      events = ensureEvents(prev).events;
+      // Si la date d'arrêt a été corrigée dans « Mes réglages », on corrige aussi l'histoire.
+      for (var k = events.length - 1; k >= 0; k--) {
+        if (events[k].type === "quit") { if (events[k].at === prev.quitAt) events[k].at = quit.toISOString(); break; }
+      }
+    } else {
+      events = [];
+      var st = $("fStart").value;
+      if (st) {
+        var sp = st.split("-");
+        events.push({ type: "began", at: new Date(+sp[0], +sp[1] - 1, +sp[2], 12, 0, 0).toISOString() });
+      }
+      events.push({ type: "quit", at: quit.toISOString(), product: product });
+      prev = {};
+    }
+    save({
+      events: events,
+      attempts: prev.attempts || [],
+      stoppedAt: prev.stoppedAt,
+      product: product,
+      quitAt: quit.toISOString(),
+      cigsPerDay: cigs, packPrice: price, cigsPerPack: perPack,
+      vape: vape, bottlesPerMonth: bottles, bottlePrice: bottlePrice, bottleMl: bottleMl, nicotine: nicotine,
+      coilsPerMonth: coils, gearCost: gear,
+      cannabisPerMonth: isCan ? canMonth : undefined
+    });
+    showDashboard();
+  });
+
+  $("fVape").addEventListener("change", toggleVape);
+  $("btnEdit").addEventListener("click", function () { showSetup(load()); });
+  $("btnCancel").addEventListener("click", function () { restartMode = false; showDashboard(); });
+  $("btnCancel1").addEventListener("click", function () { restartMode = false; showDashboard(); });
+  $("btnReset").addEventListener("click", function () {
+    if ($("btnReset").dataset.confirm === "1") {
+      memory = null; try { localStorage.removeItem(KEY); } catch (e) {}
+      $("btnReset").dataset.confirm = "";
+      $("btnReset").textContent = "Tout effacer et recommencer";
+      showSetup(null);
+    } else {
+      $("btnReset").dataset.confirm = "1";
+      $("btnReset").textContent = "Touche encore pour confirmer l'effacement";
+    }
+  });
+
+  // ---------- Jeu de paires, limité à 5 minutes ----------
+  var GAME_MS = 5 * 60 * 1000;
+  var SYMBOLS = ["★", "●", "▲", "◆", "♥", "♣", "☀", "✿", "♠", "☂", "♪", "☾"];
+  var game = null;
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function newGrid() {
+    var pick = shuffle(SYMBOLS.slice()).slice(0, 8);
+    game.cards = shuffle(pick.concat(pick));
+    game.found = {}; game.open = []; game.left = 8;
+    $("board").innerHTML = game.cards.map(function (sym, i) {
+      return '<button type="button" class="tile" data-i="' + i + '">' + sym + '</button>';
+    }).join("");
+  }
+  var GAMES = {
+    pairs:   { name: "Jeu de paires", label: "Paires trouvées", unit: ["paire", "paires"],
+               hint: "Retourne deux cartes à la fois et retrouve les paires. Une grille terminée en relance une nouvelle." },
+    echo:    { name: "Écho de couleurs", label: "Meilleure suite", unit: ["couleur", "couleurs"],
+               hint: "Regarde la suite de couleurs, puis reproduis-la en touchant les carrés. Elle s'allonge à chaque réussite." },
+    bubbles: { name: "Bulles à éclater", label: "Bulles éclatées", unit: ["bulle", "bulles"],
+               hint: "Éclate les bulles du doigt avant qu'elles ne s'envolent. Prends ton temps, il n'y a pas de piège." },
+    breath:  { name: "Respiration guidée", label: "Respirations", unit: ["respiration", "respirations"],
+               hint: "Inspire par le nez quand le cercle grossit, expire doucement par la bouche quand il rétrécit." }
+  };
+  var lastKind = "pairs";
+  function startGame(kind) {
+    kind = GAMES[kind] ? kind : lastKind;
+    lastKind = kind;
+    stopTimers();
+    game = { kind: kind, end: Date.now() + GAME_MS, score: 0, busy: false, over: false, timers: [] };
+    $("dashboard").classList.add("hidden");
+    $("btnEdit").classList.add("hidden");
+    $("game").classList.remove("hidden");
+    $("gEnd").classList.add("hidden");
+    $("gHint").classList.remove("hidden");
+    $("gHint").textContent = GAMES[kind].hint;
+    $("gScoreLabel").textContent = GAMES[kind].label;
+    $("gScore").textContent = "0";
+    ["board", "echo", "bubbles", "breath"].forEach(function (id) {
+      $(id).classList.toggle("hidden", id !== (kind === "pairs" ? "board" : kind));
+      $(id).classList.remove("off");
+    });
+    if (kind === "pairs") newGrid();
+    if (kind === "echo") echoStart();
+    if (kind === "bubbles") bubblesStart();
+    if (kind === "breath") breathStart();
+    tickGame();
+    window.scrollTo(0, 0);
+  }
+  function later(fn, ms) { var g = game; var t = setTimeout(function () { if (game === g && !g.over) fn(); }, ms); if (g) g.timers.push(t); return t; }
+  function stopTimers() {
+    if (!game) return;
+    (game.timers || []).forEach(clearTimeout);
+    if (game.raf) cancelAnimationFrame(game.raf);
+    $("bubbles").innerHTML = "";
+    $("orb").classList.remove("big");
+  }
+
+  // --- Écho de couleurs
+  function echoStart() { game.seq = []; game.best = 0; echoNext(); }
+  function echoNext() {
+    game.seq.push(Math.floor(Math.random() * 4));
+    game.pos = 0;
+    $("echoMsg").textContent = "Regarde bien…";
+    $("echo").querySelector(".pads").classList.add("wait");
+    var speed = Math.max(260, 600 - game.seq.length * 25);
+    game.seq.forEach(function (p, i) {
+      later(function () { flashPad(p, speed * 0.7); }, 700 + i * speed);
+    });
+    later(function () {
+      $("echo").querySelector(".pads").classList.remove("wait");
+      $("echoMsg").textContent = "À toi ! (" + game.seq.length + " " + plural(game.seq.length, "couleur", "couleurs") + ")";
+    }, 700 + game.seq.length * speed);
+  }
+  function flashPad(p, ms) {
+    var el = $("echo").querySelectorAll(".pad")[p];
+    el.classList.add("lit");
+    setTimeout(function () { el.classList.remove("lit"); }, ms);
+  }
+  $("echo").addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest(".pad") : null;
+    if (!t || !game || game.over || game.kind !== "echo" || $("echo").querySelector(".pads").classList.contains("wait")) return;
+    var p = +t.getAttribute("data-p");
+    flashPad(p, 200);
+    if (p !== game.seq[game.pos]) {
+      $("echoMsg").textContent = "Raté ! On repart avec une suite courte.";
+      $("echo").querySelector(".pads").classList.add("wait");
+      game.seq = [];
+      later(echoNext, 1200);
+      return;
+    }
+    game.pos++;
+    if (game.pos === game.seq.length) {
+      if (game.seq.length > game.score) { game.score = game.seq.length; $("gScore").textContent = game.score; }
+      $("echoMsg").textContent = "Bravo !";
+      $("echo").querySelector(".pads").classList.add("wait");
+      later(echoNext, 800);
+    }
+  });
+
+  // --- Bulles à éclater
+  function bubblesStart() {
+    game.bubbles = [];
+    var last = performance.now(), spawnIn = 0;
+    function frame(now) {
+      if (!game || game.over || game.kind !== "bubbles") return;
+      var dt = Math.min(64, now - last); last = now;
+      spawnIn -= dt;
+      var box = $("bubbles"), H = box.clientHeight, W = box.clientWidth;
+      if (spawnIn <= 0) {
+        spawnIn = 450 + Math.random() * 500;
+        var size = 44 + Math.random() * 40;
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "bubble";
+        b.style.width = b.style.height = size + "px";
+        var o = { el: b, x: Math.random() * (W - size), y: H + 4, v: 0.05 + Math.random() * 0.06, w: Math.random() * 6.28, size: size };
+        b.style.left = o.x + "px";
+        box.appendChild(b);
+        b.addEventListener("pointerdown", function () {
+          if (o.dead || !game || game.over) return;
+          o.dead = true; game.score++; $("gScore").textContent = game.score;
+          b.classList.add("pop");
+          setTimeout(function () { b.remove(); }, 200);
+        });
+        game.bubbles.push(o);
+      }
+      game.bubbles = game.bubbles.filter(function (o) {
+        if (o.dead) return false;
+        o.y -= o.v * dt; o.w += dt / 600;
+        o.el.style.transform = "translate(" + (Math.sin(o.w) * 10).toFixed(1) + "px," + o.y.toFixed(1) + "px)";
+        if (o.y < -o.size - 10) { o.el.remove(); return false; }
+        return true;
+      });
+      game.raf = requestAnimationFrame(frame);
+    }
+    game.raf = requestAnimationFrame(frame);
+  }
+
+  // --- Respiration guidée : 5 s d'inspiration, 5 s d'expiration
+  function breathStart() {
+    function cycle() {
+      $("orb").classList.add("big"); $("breathTxt").textContent = "Inspire…";
+      later(function () {
+        $("orb").classList.remove("big"); $("breathTxt").textContent = "Expire…";
+        later(function () { game.score++; $("gScore").textContent = game.score; cycle(); }, 5000);
+      }, 5000);
+    }
+    $("orb").classList.remove("big");
+    later(cycle, 300);
+  }
+  function tickGame() {
+    if (!game || game.over) return;
+    var left = Math.max(0, game.end - Date.now());
+    var sec = Math.ceil(left / 1000);
+    $("gTime").textContent = Math.floor(sec / 60) + ":" + pad(sec % 60);
+    $("gBar").style.width = (left / GAME_MS * 100).toFixed(1) + "%";
+    if (left <= 0) endGame();
+  }
+  function logGame() {
+    if (!game || game.logged) return;
+    var played = Math.min(GAME_MS, Date.now() - (game.end - GAME_MS));
+    if (played < 10000) return;                       // moins de 10 secondes : on n'enregistre pas
+    game.logged = true;
+    var d = load(); if (!d) return;
+    addEvent(d, { type: "game", game: game.kind, at: new Date().toISOString(), durationMs: played, pairs: game.score });
+    save(d);
+    lastStoryKey = null;
+  }
+  function endGame() {
+    logGame();
+    game.over = true;
+    stopTimers();
+    ["board", "echo", "bubbles", "breath"].forEach(function (id) { $(id).classList.add("off"); });
+    $("gHint").classList.add("hidden");
+    var G = GAMES[game.kind];
+    var res = game.kind === "pairs" ? "trouvé " + game.score + " " + plural(game.score, "paire", "paires")
+      : game.kind === "echo" ? "retenu une suite de " + game.score + " " + plural(game.score, "couleur", "couleurs")
+      : game.kind === "bubbles" ? "éclaté " + game.score + " " + plural(game.score, "bulle", "bulles")
+      : "fait " + game.score + " " + plural(game.score, "respiration profonde", "respirations profondes");
+    $("gEndText").textContent = "Tu as tenu 5 minutes et " + res +
+      ". L'envie est souvent déjà retombée. Si elle revient, bois un verre d'eau ou relance une activité.";
+    $("gEnd").classList.remove("hidden");
+    $("gEnd").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function quitGame() { if (game) { logGame(); game.over = true; stopTimers(); } game = null; $("game").classList.add("hidden"); showDashboard(); }
+
+  $("board").addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest(".tile") : null;
+    if (!t || !game || game.over || game.busy) return;
+    var i = +t.getAttribute("data-i");
+    if (game.found[i] || game.open.indexOf(i) >= 0) return;
+    t.classList.add("up");
+    game.open.push(i);
+    if (game.open.length < 2) return;
+    var a = game.open[0], b = game.open[1], tiles = $("board").children;
+    if (game.cards[a] === game.cards[b]) {
+      game.found[a] = game.found[b] = true;
+      tiles[a].classList.add("found"); tiles[b].classList.add("found");
+      game.open = []; game.score++; game.left--;
+      $("gScore").textContent = game.score;
+      if (game.left === 0) { game.busy = true; setTimeout(function () { if (game && !game.over) { newGrid(); } if (game) game.busy = false; }, 600); }
+    } else {
+      game.busy = true;
+      setTimeout(function () {
+        tiles[a].classList.remove("up"); tiles[b].classList.remove("up");
+        if (game) { game.open = []; game.busy = false; }
+      }, 700);
+    }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#craveCard .sos"), function (b) {
+    b.addEventListener("click", function () { startGame(b.getAttribute("data-game")); });
+  });
+
+  // « J'ai craqué » : on fige le compteur et on enregistre la tentative (temps + argent).
+  var relapseTimer = null;
+  $("btnRelapse").addEventListener("click", function () {
+    var btn = $("btnRelapse");
+    if (!btn.classList.contains("confirm")) {
+      btn.classList.add("confirm");
+      btn.textContent = "Oui, j'ai craqué";
+      $("relapseHint").classList.remove("hidden");
+      relapseTimer = setTimeout(resetRelapseBtn, 5000);
+      return;
+    }
+    clearTimeout(relapseTimer);
+    resetRelapseBtn();
+    var d = load();
+    if (!d) return;
+    var now = Date.now();
+    var r = compute(d, now);
+    d.attempts = d.attempts || [];
+    d.attempts.push({
+      start: d.quitAt, end: new Date(now).toISOString(), durationMs: Math.max(0, r.elapsed),
+      net: r.net, gross: r.gross, vapeSpent: r.vapeSpent, avoided: r.avoided
+    });
+    d.stoppedAt = new Date(now).toISOString();
+    // Une envie « résistée » suivie d'une rechute moins de 10 minutes après ne compte pas : on la retire de l'histoire.
+    ensureEvents(d);
+    d.events = d.events.filter(function (e) { return !(e.type === "game" && now - new Date(e.at).getTime() < 10 * 60 * 1000); });
+    addEvent(d, { type: "relapse", at: d.stoppedAt, durationMs: Math.max(0, r.elapsed), net: r.net });
+    save(d);
+    lastStoryKey = null;
+    render();
+    // Page d'encouragement
+    $("rpMoney").textContent = euros(r.net);
+    $("rpTime").textContent = shortDuration(Math.max(0, r.elapsed));
+    if (d.product === "cannabis") {
+      $("rpAvoidLabel").textContent = "Éviter";
+      $("rpAvoidLabel").textContent = "Gagner";
+      $("rpAvoid").textContent = euros(r.netPerDay * DAYS_PER_MONTH, 0);
+      $("rpAvoidSub").textContent = "par mois à ce rythme";
+    } else if (d.product === "vape") {
+      $("rpAvoidLabel").textContent = "Éviter";
+      $("rpAvoid").textContent = intFr(r.ml) + " ml";
+      $("rpAvoidSub").textContent = "d'e-liquide";
+    } else {
+      $("rpAvoidLabel").textContent = "Éviter";
+      $("rpAvoid").textContent = intFr(r.avoided);
+      $("rpAvoidSub").textContent = plural(Math.floor(r.avoided), "cigarette", "cigarettes");
+    }
+    $("dashboard").classList.add("hidden");
+    $("btnEdit").classList.add("hidden");
+    $("relapsePage").classList.remove("hidden");
+    window.scrollTo(0, 0);
+  });
+  $("rpBack").addEventListener("click", function () { $("relapsePage").classList.add("hidden"); showDashboard(); });
+  function resetRelapseBtn() {
+    $("btnRelapse").classList.remove("confirm");
+    $("btnRelapse").textContent = "J'ai craqué";
+    $("relapseHint").classList.add("hidden");
+  }
+  $("btnRestart").addEventListener("click", function () {
+    var d = load();
+    if (!d) return;
+    showSetup(d, true);
+  });
+  $("gAgain").addEventListener("click", function () { logGame(); startGame(lastKind); });
+  $("gQuit").addEventListener("click", quitGame);
+  setInterval(tickGame, 250);
+
+  // ---------- Appli web (iPhone / Android) : fonctionne hors ligne une fois installée ----------
+  try {
+    if ("serviceWorker" in navigator && location.protocol === "https:" && /github\.io$/.test(location.hostname)) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  } catch (e) {}
+
+  // ---------- Démarrage ----------
+  if (load()) showDashboard(); else showSetup(null);
+  setInterval(function () {
+    if (!$("dashboard").classList.contains("hidden")) render();
+  }, 1000);
+})();
+</script>
+</body>
+</html>
