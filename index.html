@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Numéro de version : à augmenter à chaque mise à jour (l'APK s'en sert pour se mettre à jour) -->
-<meta name="app-build" content="2026121403">
-<meta name="app-version" content="1.3.1">
+<meta name="app-build" content="2026121404">
+<meta name="app-version" content="1.4.0">
 <meta name="theme-color" content="#0b1f19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -100,6 +100,10 @@
   .choice svg { width: 64px; height: 32px; flex: none; }
   .choice:active, .choice:focus-visible { border-color: var(--green); outline: none; }
   .back { background: none; border: none; color: var(--muted); font-size: 15px; padding: 4px 0 14px; }
+  .daytip { display: flex; gap: 12px; align-items: flex-start; }
+  .daytip .ico { font-size: 22px; line-height: 1.2; }
+  .daytip p { margin: 0; font-size: 15px; line-height: 1.45; }
+  .tip-more { background: none; border: none; color: var(--green); font-size: 13px; padding: 8px 0 0; cursor: pointer; }
   .fold summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; min-height: 28px; }
   .fold summary::-webkit-details-marker { display: none; }
   .fold summary .label { margin: 0; }
@@ -212,6 +216,12 @@
     <div class="clock" id="dClock">00 h 00 min 00 s</div>
     <div class="hours" id="dHours"></div>
     <div class="since" id="dSince"></div>
+  </section>
+
+  <section class="card" id="tipCard">
+    <div class="label">Conseil du jour</div>
+    <div class="daytip"><span class="ico" aria-hidden="true">💡</span><p id="tipText"></p></div>
+    <button type="button" class="tip-more" id="tipMore">Un autre conseil →</button>
   </section>
 
   <section class="card money-main">
@@ -704,6 +714,64 @@
       '<p class="sub" style="margin:0;line-height:1.45">' + h.webNote + '</p>';
   }
 
+  // ----- Conseil du jour -----
+  var TIPS_ALL = [
+    "Une envie dure en général moins de 5 minutes. Occupe-toi les mains et la tête, elle va passer.",
+    "Bois un grand verre d'eau froide quand l'envie arrive : ça coupe le geste et ça fait du bien.",
+    "Change un petit rituel aujourd'hui : prends ton café dans une autre pièce ou à un autre moment.",
+    "Va marcher 10 minutes. Le mouvement fait baisser le stress et l'envie en même temps.",
+    "Respire lentement : 4 secondes pour inspirer, 6 secondes pour souffler. Recommence 5 fois.",
+    "Préviens un proche que tu arrêtes. Le dire à quelqu'un aide à tenir.",
+    "Garde de quoi grignoter sain à portée de main : fruits, légumes croquants, chewing-gum sans sucre.",
+    "Repère tes moments à risque (après manger, en soirée, avec certains amis) et prévois une parade pour chacun.",
+    "Un écart n'efface pas tes progrès. Chaque heure sans consommer compte.",
+    "Pense à ce que tu vas t'offrir avec l'argent économisé. Regarde ta tirelire !",
+    "Le sommeil peut être perturbé les premiers jours. Évite les écrans juste avant de dormir.",
+    "Tu te sens irritable ? C'est normal et passager. Ton corps se réhabitue à vivre sans.",
+    "Relis tes raisons d'arrêter dans « Envie de craquer ? ». Elles sont là pour les moments difficiles.",
+    "Le sport, même léger, aide énormément : vélo, natation, danse, ce que tu aimes.",
+    "Évite l'alcool les premières semaines : il fait souvent ressurgir l'envie.",
+    "Félicite-toi chaque soir pour la journée tenue. Tu le mérites.",
+    "Note tes envies dans le journal : tu verras qu'elles deviennent moins fréquentes avec le temps.",
+    "Occupe tes mains : un stylo, une balle anti-stress, un élastique… n'importe quoi qui remplace le geste.",
+    "Brosse-toi les dents après le repas : le goût frais donne moins envie.",
+    "Si tu sors avec des gens qui consomment, prévois une phrase toute prête pour dire non.",
+    "Le stress des premiers jours vient du manque, pas de l'arrêt lui-même. Il diminue de jour en jour.",
+    "Joue à un des petits jeux de « Envie de craquer ? » : 5 minutes suffisent souvent.",
+    "Ton odorat et ton goût s'améliorent : profite d'un bon repas aujourd'hui.",
+    "Parler aide : un appel gratuit à un conseiller est possible depuis « Envie de parler ? ».",
+    "Ne te dis pas « plus jamais », dis-toi « pas aujourd'hui ». Une journée à la fois.",
+    "Fais une liste des choses que tu fais mieux depuis l'arrêt. Elle va s'allonger vite.",
+    "Prends l'air sur un balcon ou à une fenêtre, mais sans le geste : juste respirer."
+  ];
+  var TIPS_TABAC = [
+    "Aère ta maison et lave tes vêtements : l'odeur de tabac rappelle l'envie.",
+    "Les substituts nicotiniques (patchs, gommes) sont remboursés sur prescription. Demande à ton médecin ou à ton pharmacien.",
+    "Ta respiration s'améliore déjà : monte un escalier et compare dans quelques semaines.",
+    "Le café peut donner plus envie les premiers jours. Essaie un thé ou un jus à la place.",
+    "Si tu vapotes pour arrêter la cigarette, baisse doucement le taux de nicotine, sans te presser."
+  ];
+  var TIPS_CANNABIS = [
+    "Les nuits peuvent être agitées quelques semaines : rêves intenses, réveils. Ça s'améliore ensuite.",
+    "Trouve une autre activité pour le moment où tu consommais d'habitude, le soir notamment.",
+    "Range ou jette le matériel (feuilles, grinder…) : moins tu le vois, moins tu y penses.",
+    "Drogues info service peut t'orienter vers une consultation gratuite et anonyme près de chez toi."
+  ];
+  var tipOffset = 0, lastTipKey = null;
+  function tipList(prod) {
+    return TIPS_ALL.concat(prod === "cannabis" ? TIPS_CANNABIS : TIPS_TABAC);
+  }
+  function renderTip(d) {
+    var list = tipList(d.product);
+    var now = new Date();
+    var dayNum = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    var idx = ((dayNum * 7 + tipOffset) % list.length + list.length) % list.length;
+    var key = (d.product || "") + ":" + idx;
+    if (key === lastTipKey) return;
+    lastTipKey = key;
+    $("tipText").textContent = list[idx];
+  }
+
   function render() {
     var d = load();
     if (!d) return;
@@ -729,6 +797,7 @@
     $("btnRelapse").classList.toggle("hidden", stopped);
     $("btnRestart").classList.toggle("hidden", !stopped);
     $("nextCard").classList.toggle("hidden", stopped);
+    renderTip(d);
     renderStory(d, r);
     renderPiggy(d, r);
     renderReasons(d);
@@ -1400,6 +1469,7 @@
   $("gAgain").addEventListener("click", function () { logGame(); startGame(lastKind); });
   $("gQuit").addEventListener("click", quitGame);
   setInterval(tickGame, 250);
+  $("tipMore").addEventListener("click", function () { tipOffset++; var d = load(); if (d) renderTip(d); });
 
   // ---------- Numéro de version (en bas de l'appli) ----------
   (function () {
