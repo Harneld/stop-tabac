@@ -6,6 +6,8 @@ numéros d'aide (Tabac info service, Drogues info service) et « Mon histoire »
 
 Toutes les données restent sur le téléphone. Rien n'est envoyé sur Internet.
 
+Nouveautés de chaque version : voir [CHANGELOG.md](CHANGELOG.md).
+
 ## Installer sur iPhone (appli web)
 
 1. Ouvre l'adresse GitHub Pages de ce dépôt dans **Safari** (Réglages du dépôt → Pages).
@@ -31,7 +33,8 @@ autorise l'installation depuis cette source, puis touche **Installer**.
 
 Après une modification de `index.html` :
 1. augmente le numéro `app-build` en haut de `index.html` (format AAAAMMJJNN) ;
-2. change `VERSION` dans `sw.js`.
+2. change `VERSION` dans `sw.js` ;
+3. ajoute la version et ses nouveautés en haut de `CHANGELOG.md`.
 
 L'iPhone (appli web) et l'APK Android téléchargent alors la nouvelle page tout seuls, environ toutes les 3 heures,
 et l'affichent au retour suivant dans l'appli. Les données enregistrées sont conservées.
