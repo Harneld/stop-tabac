@@ -181,7 +181,7 @@
   .st-h { font-weight: 700; font-size: 15px; margin: 16px 0 2px; }
   .st-h:first-child { margin-top: 4px; }
   .chart { position: relative; }
-  .chart svg { display: block; width: 100%; height: 160px; touch-action: pan-y; }
+  .chart svg { display: block; width: 100%; height: 180px; touch-action: pan-y; }
   .tip { position: absolute; top: 0; pointer-events: none; background: #0b1f19; border: 1px solid var(--line); border-radius: 8px;
     padding: 4px 8px; font-size: 13px; white-space: nowrap; transform: translateX(-50%); }
   .cols { display: flex; align-items: flex-end; gap: 3px; height: 110px; margin-top: 8px; }
@@ -1619,8 +1619,14 @@
 
   function drawSaveChart(pts) {
     var box = $("saveChart"); if (!box) return;
-    var W = box.clientWidth || 300, H = 160, padL = 4, padR = 4, padT = 24, padB = 20;
-    var max = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([1]));
+    var W = box.clientWidth || 300, H = 180, padL = 4, padR = 4, padT = 24, padB = 20;
+    // Paliers : montants ronds à atteindre. On montre ceux déjà franchis et le prochain.
+    var PALIERS = [10, 20, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 20000, 50000];
+    var cur = pts[pts.length - 1].v;
+    var next = PALIERS.filter(function (v) { return v > cur; })[0] || Math.ceil(cur / 10000 + 1) * 10000;
+    var reached = PALIERS.filter(function (v) { return v <= cur; }).slice(-2);
+    var shown = reached.concat([next]);
+    var max = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([next])) * 1.08;
     var x = function (i) { return padL + i * (W - padL - padR) / (pts.length - 1); };
     var y = function (v) { return padT + (1 - v / max) * (H - padT - padB); };
     var line = pts.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.v).toFixed(1); }).join("");
@@ -1628,6 +1634,12 @@
     var last = pts[pts.length - 1];
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Économies cumulées sur 30 jours, ' + esc(euros(last.v)) + ' aujourd\'hui">' +
       '<line x1="0" x2="' + W + '" y1="' + (H - padB) + '" y2="' + (H - padB) + '" stroke="#23493b"/>' +
+      shown.map(function (v) {
+        var ok = v <= cur, yy = y(v).toFixed(1);
+        return '<line x1="0" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="' + (ok ? "#2f6b52" : "#9dbcae") + '" stroke-dasharray="4 4"/>' +
+          '<text x="2" y="' + (y(v) - 4).toFixed(1) + '" fill="' + (ok ? "#6fbf95" : "#9dbcae") + '" font-size="11">' +
+          (ok ? "✓ " : "Prochain palier : ") + esc(euros(v, 0)) + '</text>';
+      }).join("") +
       '<path d="' + area + '" fill="rgba(79,209,139,.16)"/>' +
       '<path d="' + line + '" fill="none" stroke="#4fd18b" stroke-width="2" stroke-linejoin="round"/>' +
       '<circle cx="' + x(pts.length - 1).toFixed(1) + '" cy="' + y(last.v).toFixed(1) + '" r="4" fill="#4fd18b"/>' +
@@ -1636,7 +1648,8 @@
       '<text x="' + (W - 2) + '" y="' + (H - 4) + '" text-anchor="end" fill="#9dbcae" font-size="12">Aujourd\'hui</text>' +
       '<line id="hx" y1="' + padT + '" y2="' + (H - padB) + '" stroke="#9dbcae" stroke-dasharray="3 3" visibility="hidden"/>' +
       '<circle id="hd" r="5" fill="#0b1f19" stroke="#4fd18b" stroke-width="2" visibility="hidden"/></svg>' +
-      '<div class="tip hidden" id="htip"></div>';
+      '<div class="tip hidden" id="htip"></div>' +
+      '<p class="sub" style="margin:6px 0 0">Prochain palier : <b>' + esc(euros(next, 0)) + '</b>, encore ' + esc(euros(next - cur)) + '.</p>';
     var svg = box.querySelector("svg");
     function show(ev) {
       var rect = svg.getBoundingClientRect();
