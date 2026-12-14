@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Numéro de version : à augmenter à chaque mise à jour (l'APK s'en sert pour se mettre à jour) -->
-<meta name="app-build" content="2026121405">
-<meta name="app-version" content="1.5.0">
+<meta name="app-build" content="2026121406">
+<meta name="app-version" content="1.5.1">
 <meta name="theme-color" content="#0b1f19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -827,7 +827,10 @@
     c.textAlign = "center";
     // Grand chiffre
     var days = Math.floor(Math.max(0, r.elapsed) / DAY), hours = Math.floor(Math.max(0, r.elapsed) / 3600000);
-    var num = days >= 1 ? days : hours, unit = days >= 1 ? (days > 1 ? "jours" : "jour") : (hours > 1 ? "heures" : "heure");
+    var mins = Math.floor(Math.max(0, r.elapsed) / 60000), num, unit, unitFile;
+    if (days >= 1) { num = days; unit = days > 1 ? "jours" : "jour"; unitFile = "jours"; }
+    else if (hours >= 1) { num = hours; unit = hours > 1 ? "heures" : "heure"; unitFile = "heures"; }
+    else { num = mins; unit = mins > 1 ? "minutes" : "minute"; unitFile = "minutes"; }
     c.fillStyle = "#4fd18b"; c.font = "800 260px " + F; c.fillText(intFr(num), W / 2, 420);
     c.fillStyle = "#eaf5ef"; c.font = "700 64px " + F;
     c.fillText(unit + " sans " + noun(d.product) + " !", W / 2, 510, W - 120);
@@ -837,8 +840,8 @@
     var boxes = [];
     if ($("shMoney").checked && r.net >= 1) boxes.push([Math.floor(r.net).toLocaleString("fr-FR") + " €", "économisés"]);
     if ($("shAvoid").checked && !isCan) {
-      if (isVape) boxes.push([intFr(r.ml) + " ml", "d'e-liquide évités"]);
-      else boxes.push([intFr(r.avoided), Math.floor(r.avoided) > 1 ? "cigarettes évitées" : "cigarette évitée"]);
+      if (isVape) { if (r.ml >= 1) boxes.push([intFr(r.ml) + " ml", "d'e-liquide évités"]); }
+      else if (r.avoided >= 1) boxes.push([intFr(r.avoided), Math.floor(r.avoided) > 1 ? "cigarettes évitées" : "cigarette évitée"]);
     }
     var bw = boxes.length === 2 ? 430 : 560, gap = 40, total = boxes.length * bw + (boxes.length - 1) * gap, bx = (W - total) / 2;
     boxes.forEach(function (b, i) {
@@ -854,7 +857,7 @@
       var q = new Date(d.quitAt);
       c.fillText("Depuis le " + q.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), W / 2, boxes.length ? 940 : 760);
     }
-    shareName = "stop-tabac-" + num + "-" + (days >= 1 ? "jours" : "heures") + ".png";
+    shareName = "stop-tabac-" + num + "-" + unitFile + ".png";
     shareBlob = null;
     if (cv.toBlob) cv.toBlob(function (b) { shareBlob = b; }, "image/png");
   }
@@ -934,7 +937,7 @@
     $("craveCard").classList.toggle("hidden", stopped);
     $("btnRelapse").classList.toggle("hidden", stopped);
     $("btnRestart").classList.toggle("hidden", !stopped);
-    $("btnShare").classList.toggle("hidden", stopped || r.elapsed < 3600000);
+    $("btnShare").classList.toggle("hidden", stopped || r.elapsed < 0);
     $("nextCard").classList.toggle("hidden", stopped);
     renderTip(d);
     renderStory(d, r);
