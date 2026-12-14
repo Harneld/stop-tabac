@@ -42,7 +42,11 @@ public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
     /** Dernière version publiée de l'appli (même page que la version iPhone). */
     private static final String UPDATE_URL = "https://harneld.github.io/stop-tabac/index.html";
-    private static final long DAY = 24L * 60 * 60 * 1000;
+    /** Délai minimum entre deux vérifications de mise à jour. */
+    private static final long CHECK_EVERY = 3L * 60 * 60 * 1000;
+    /** Une nouvelle version a été téléchargée pendant que l'appli tournait. */
+    private volatile boolean pendingReload = false;
+    private volatile boolean checking = false;
     private WebView web;
     private TextView backBar;
 
@@ -140,6 +144,22 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl(HOME);
         }
+    }
+
+    /**
+     * Appelé à chaque fois que l'appli revient au premier plan (et pas seulement au premier lancement :
+     * Android garde souvent l'appli en mémoire quand on la « ferme »).
+     */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pendingReload && web != null) {
+            String url = web.getUrl();
+            if (url == null || url.startsWith("file:")) {
+                pendingReload = false;
+                web.reload();           // affiche la nouvelle version (les données sont conservées)
+            }
+        }
         checkForUpdate();
     }
 
@@ -182,7 +202,8 @@ public class MainActivity extends Activity {
 
     private void checkForUpdate() {
         final SharedPreferences p = getSharedPreferences("maj", MODE_PRIVATE);
-        if (System.currentTimeMillis() - p.getLong("lastCheck", 0) < DAY) return;
+        if (checking || System.currentTimeMillis() - p.getLong("lastCheck", 0) < CHECK_EVERY) return;
+        checking = true;
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -205,10 +226,12 @@ public class MainActivity extends Activity {
                     out.close();
                     if (tmp.renameTo(downloadedFile())) {
                         p.edit().putLong("build", build).apply();
+                        pendingReload = true;   // affichée au prochain retour dans l'appli
                     }
                 } catch (Exception e) {
                     // pas d'Internet ou serveur indisponible : on réessaiera plus tard
                 } finally {
+                    checking = false;
                     if (c != null) c.disconnect();
                 }
             }

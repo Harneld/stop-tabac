@@ -33,6 +33,6 @@ Après une modification de `index.html` :
 1. augmente le numéro `app-build` en haut de `index.html` (format AAAAMMJJNN) ;
 2. change `VERSION` dans `sw.js`.
 
-L'iPhone (appli web) et l'APK Android téléchargent alors la nouvelle page tout seuls, au plus une fois par jour,
-à la prochaine ouverture (elle s'affiche à l'ouverture suivante). Les données enregistrées sont conservées.
+L'iPhone (appli web) et l'APK Android téléchargent alors la nouvelle page tout seuls, environ toutes les 3 heures,
+et l'affichent au retour suivant dans l'appli. Les données enregistrées sont conservées.
 Seule une modification de la partie Android (`android/`) demande d'installer un nouvel APK.
