@@ -2,6 +2,10 @@
 
 Ce fichier est mis à jour à chaque publication. La version installée est écrite en petit tout en bas de l'appli.
 
+## 1.6.0 — 14 décembre 2026
+- Nouveau dans « Mes réglages » : **Donner mon avis**. On choisit « Un problème », « Une idée » ou « Autre », on écrit son message, et l'appli ouvre sur GitHub un ticket déjà rempli (il reste à appuyer sur « Create »).
+- La version de l'appli et le type d'appareil peuvent être joints au message (case à décocher si on ne veut pas).
+
 ## 1.5.1 — 14 décembre 2026
 - Le bouton « 📸 Partager mon étape » est visible dès le début de l'arrêt (avant, il n'apparaissait qu'après 1 heure).
 - Avant la première heure, l'image affiche les minutes (« 20 minutes sans tabac ! »).
